@@ -5,12 +5,14 @@ import { addNaturalScenery } from "./naturalScenery";
 import { contactShadowTexture } from "./naturalLighting";
 import { waterGeometry, bankGeometry, createWaterMaterials, rippleGeometry } from "./sceneryWater";
 import { shadeBoulderSurface, shadeGrassSurface } from "./scenerySurfaces";
+import { createEnvironmentDetails } from "./environmentDetails";
 
 const random=(n:number)=>{const x=Math.sin(n*127.1+41.7)*43758.5453;return x-Math.floor(x);};
 type Course={curve:THREE.CatmullRomCurve3;width:number;bank:THREE.Mesh;water:THREE.Mesh};
 /** Decorative environment only: never participates in selection, saving or camera fitting. */
 export function createEnvironmentLandscape(){
   const root=new THREE.Group();root.name="environment-landscape";
+  const naturalDetails=createEnvironmentDetails();root.add(naturalDetails.root);
   const contactMap=contactShadowTexture();
   const contactMaterial=new THREE.MeshBasicMaterial({color:0x27281d,map:contactMap,transparent:true,opacity:.28,depthWrite:false});
   const contactGeometry=new THREE.PlaneGeometry(1,1);contactGeometry.rotateX(-Math.PI/2);
@@ -64,6 +66,7 @@ export function createEnvironmentLandscape(){
     root.position.set(center.x,0,center.z);
     const key=`${hx.toFixed(2)},${hz.toFixed(2)}`;if(key===lastLayout)return;lastLayout=key;
     root.userData.clearing={hx,hz};
+    naturalDetails.setBounds(bounds);
     const point=(i:number,clearance:number,spread:number)=>{
       const side=i%4,along=random(i*13+7)*2-1,out=clearance+random(i*13+9)*spread;
       return new THREE.Vector3(side<2?(side===0?-1:1)*(hx+out):along*(hx+spread),0,side<2?along*(hz+spread):(side===2?-1:1)*(hz+out));
@@ -175,6 +178,7 @@ export function createEnvironmentLandscape(){
   applyTheme=()=>{
     const theme=currentTheme,preset=sceneryPresets[theme],coastal=theme==="coast",shore=(root.userData.clearing?.hz||7)+7;
     root.userData.theme=theme;
+    naturalDetails.setTheme(theme);
     woodland.visible=preset.forest!=="none";treeContacts.visible=woodland.visible;grass.visible=theme!=="desert";
     // Change background species only. Every tree retains its established position,
     // scale and hundreds of small leaves, with the same two meshes per tree.
@@ -216,5 +220,5 @@ export function createEnvironmentLandscape(){
     (hills.material as THREE.MeshStandardMaterial).color.setRGB(color.r/baseColor.r,color.g/baseColor.g,color.b/baseColor.b);
   };
   const setTheme=(theme:LandscapeTheme)=>{currentTheme=theme;applyTheme();};
-  setBounds(new THREE.Box3());return {root,setBounds,setTheme,dispose(){contactMap.dispose();}};
+  setBounds(new THREE.Box3());return {root,setBounds,setTheme,dispose(){contactMap.dispose();naturalDetails.dispose();}};
 }
