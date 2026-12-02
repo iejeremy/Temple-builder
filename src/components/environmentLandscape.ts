@@ -68,8 +68,13 @@ export function createEnvironmentLandscape(){
     root.userData.clearing={hx,hz};
     naturalDetails.setBounds(bounds);
     const point=(i:number,clearance:number,spread:number)=>{
-      const side=i%4,along=random(i*13+7)*2-1,out=clearance+random(i*13+9)*spread;
-      return new THREE.Vector3(side<2?(side===0?-1:1)*(hx+out):along*(hx+spread),0,side<2?along*(hz+spread):(side===2?-1:1)*(hz+out));
+      // Scatter around the complete site in a radial habitat, not four narrow
+      // rectangular strips. The ray starts beyond the editable rectangle, then
+      // extends well into the visible landscape to avoid a hard square edge.
+      const angle=random(i*13+7)*Math.PI*2,dx=Math.cos(angle),dz=Math.sin(angle);
+      const edge=Math.max(hx/Math.max(Math.abs(dx),.001),hz/Math.max(Math.abs(dz),.001));
+      const distance=edge+clearance+Math.sqrt(random(i*13+9))*spread;
+      return new THREE.Vector3(dx*distance,0,dz*distance);
     };
     const junction=new THREE.Vector3(-hx-5,0,hz+3.5);
     courses[0].curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-hx-8,0,-58),new THREE.Vector3(-hx-5,0,-28),new THREE.Vector3(-hx-6,0,-8),junction,new THREE.Vector3(-hx-9,0,hz+28),new THREE.Vector3(-hx-7,0,hz+54)]);
@@ -106,7 +111,7 @@ export function createEnvironmentLandscape(){
       }
       return p;
     };
-    const groves=Array.from({length:9},(_,i)=>point(i+400,7,19));
+    const groves=Array.from({length:9},(_,i)=>point(i+400,10,52));
     const occupied:THREE.Vector3[]=[];
     woodland.children.forEach((tree,i)=>{
       // Six differently sized trees per loose grove, with air between crowns.
@@ -123,7 +128,7 @@ export function createEnvironmentLandscape(){
     const rockPositions:THREE.Vector3[]=[];
     for(let i=0;i<64;i++){
       const cluster=Math.floor((i-32)/4),scale=.22+Math.pow(random(i+19),1.4)*1.02;
-      let p=point(cluster+72,3,16);
+      let p=point(cluster+72,5,46);
       if(i<32){
         const c=courses[i%2],t=(Math.floor(i/4)+.18+random(i+401)*.6)/8;p=c.curve.getPoint(t);const tangent=c.curve.getTangent(t);
         p.add(new THREE.Vector3(tangent.z,0,-tangent.x).multiplyScalar((Math.floor(i/2)%2?1:-1)*(c.width*.5+.5+scale*.7)));
@@ -138,7 +143,7 @@ export function createEnvironmentLandscape(){
     }
     // Generate patch centers once; individual blades reuse their local habitat.
     const patches=Array.from({length:80},(_,cluster)=>{
-      let p=point(cluster+210,1.5,17);
+      let p=point(cluster+210,2,54);
       if(cluster<40){
         const c=courses[cluster%2],t=(Math.floor(cluster/2)+.2+random(cluster+840)*.6)/20;
         p=c.curve.getPoint(t);const d=c.curve.getTangent(t);
@@ -160,7 +165,7 @@ export function createEnvironmentLandscape(){
     }
     for(let i=0;i<8;i++){
       const sx=1.8+random(i)*1.1,sz=1.6+random(i+9),radius=4*Math.max(sx,sz);
-      let p=point(i+302,16,16);
+      let p=point(i+302,22,50);
       // Keep the flat watercourses and grounded grove/rock assets uncovered.
       for(let attempt=0;attempt<24;attempt++){
         p=point(i+302+attempt*8,16+attempt*2,16);
