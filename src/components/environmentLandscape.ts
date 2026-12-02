@@ -36,7 +36,7 @@ export function createEnvironmentLandscape(){
   }
   blade.setAttribute("position",new THREE.Float32BufferAttribute(bladeVertices,3));blade.computeVertexNormals();
   shadeGrassSurface(blade);
-  const grass=new THREE.InstancedMesh(blade,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide,vertexColors:true}),12000);grass.name="environment-grass";grass.receiveShadow=true;root.add(grass);
+  const grass=new THREE.InstancedMesh(blade,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide,vertexColors:true}),24000);grass.name="environment-grass";grass.receiveShadow=true;root.add(grass);
   const hillSource=new THREE.Group();addNaturalScenery(hillSource,{id:"environment-hill",kind:"hill",x:0,z:0,scale:1,rotation:0});
   const hillMesh=hillSource.children[0] as THREE.Mesh;
   const hills=new THREE.InstancedMesh(hillMesh.geometry,hillMesh.material,8);hills.name="environment-near-hills";hills.receiveShadow=true;root.add(hills);
@@ -150,26 +150,21 @@ export function createEnvironmentLandscape(){
       color.setHSL(.12+random(i+20)*.05,.07, .38+random(i+3)*.17-(bankDistance(p)<1.5?.055:0)).convertSRGBToLinear();rocks.setColorAt(i,color);
       dummy.position.set(p.x,.019,p.z);dummy.rotation.set(0,random(i+6)*6.28,0);dummy.scale.set(scale*2,1,scale*1.6);dummy.updateMatrix();rockContacts.setMatrixAt(i,dummy.matrix);
     }
-    // Generate patch centers once; individual blades reuse their local habitat.
-    const patches=Array.from({length:180},(_,cluster)=>{
-      let p=point(cluster+210,2,76);
-      if(cluster<90){
-        const c=courses[cluster%2],t=(Math.floor(cluster/2)+.2+random(cluster+840)*.6)/45;
-        p=c.curve.getPoint(t);const d=c.curve.getTangent(t);
-        p.add(new THREE.Vector3(d.z,0,-d.x).multiplyScalar((Math.floor(cluster/2)%2?1:-1)*(c.width*.5+1+random(cluster+850)*1.6)));
-      }
-      return p;
-    });
-    for(let i=0;i<12000;i++){
-      // Half the patches follow banks; the rest leave dry, open soil between groves.
-      const cluster=Math.floor(i/67),p=patches[cluster].clone(),a=random(i+12)*6.28,patchRadius=3.8+random(cluster+901)*3.6;
-      const r=Math.sqrt(random(i+15))*patchRadius;
-      p.x+=Math.cos(a)*r;p.z+=Math.sin(a)*r;
+    // Uniform sunflower sampling covers the entire surrounding terrain instead
+    // of concentrating all grass in isolated circles. Small deterministic jitter
+    // prevents a visible grid while preserving even coverage at every distance.
+    const goldenAngle=Math.PI*(3-Math.sqrt(5));
+    for(let i=0;i<grass.count;i++){
+      const angle=i*goldenAngle+(random(i+1201)-.5)*.2;
+      const radius=Math.sqrt((i+.5)/grass.count)*92+(random(i+1203)-.5)*.3;
+      const p=new THREE.Vector3(Math.cos(angle)*radius,0,Math.sin(angle)*radius);
       const distance=bankDistance(p),moisture=THREE.MathUtils.clamp(1-distance/5,0,1);
-      const hidden=(Math.abs(p.x)<hx+.45&&Math.abs(p.z)<hz+.45)||distance<.35||random(i+607)>.992-r/patchRadius*.05;
+      const inClearing=Math.abs(p.x)<hx+.45&&Math.abs(p.z)<hz+.45;
+      const hidden=inClearing||distance<.35||random(i+607)>.985;
       dummy.position.copy(p);dummy.position.y=.015;dummy.rotation.set(0,random(i+8)*6.28,0);
-      const height=.38+random(i+18)*(.65+moisture*.9);
-      dummy.scale.set(hidden?0:.65+random(i+71)*.55,hidden?0:height,hidden?0:1);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);
+      const height=.42+random(i+18)*(.75+moisture*1.05);
+      const width=.8+random(i+71)*.45;
+      dummy.scale.set(hidden?0:width,hidden?0:height,hidden?0:width);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);
       color.setHSL(.19+moisture*.045+random(i+4)*.045,.25+moisture*.12,.34+random(i+11)*.12-moisture*.035).convertSRGBToLinear();grass.setColorAt(i,color);
     }
     for(let i=0;i<8;i++){
