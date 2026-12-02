@@ -212,6 +212,7 @@ export function createEnvironmentLandscape(){
     for(const mesh of [rocks,grass,hills,treeContacts,rockContacts]){
       const base=matrices.get(mesh);if(!base)continue;mesh.instanceMatrix.array.set(base);
       if(mesh===grass){const matrix=new THREE.Matrix4();for(let i=0;i<mesh.count;i++){if(!ecologyVisible(theme,"grass",i)){matrix.makeScale(0,0,0);mesh.setMatrixAt(i,matrix);}}}
+      if(mesh===treeContacts){const matrix=new THREE.Matrix4();for(let i=0;i<mesh.count;i++){if(!woodland.children[i]?.visible){matrix.makeScale(0,0,0);mesh.setMatrixAt(i,matrix);}}}
       if(coastal){
         mesh.geometry.computeBoundingBox();const box=new THREE.Box3(),matrix=new THREE.Matrix4();
         for(let i=0;i<mesh.count;i++){
