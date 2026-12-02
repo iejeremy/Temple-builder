@@ -89,9 +89,11 @@ export function createEnvironmentDetails() {
 
     for (const { mesh, kind } of details) {
       for (let i = 0; i < mesh.count; i++) {
-        const side = i % 4;
-        const along = (random(i * 19 + 5) * 2 - 1) * (side < 2 ? hz + 30 : hx + 30);
-        const reach = 3.2 + random(i * 23 + 9) * 28;
+        const kindOffset = ({ shrub: 101, stone: 203, pebble: 307, flower: 409, fern: 503 } as const)[kind];
+        const seed = i + kindOffset;
+        const side = seed % 4;
+        const along = (random(seed * 19 + 5) * 2 - 1) * (side < 2 ? hz + 30 : hx + 30);
+        const reach = 3.2 + random(seed * 23 + 9) * 28;
         const x = side < 2 ? (side === 0 ? -1 : 1) * (hx + reach) : along;
         const z = side < 2 ? along : (side === 2 ? -1 : 1) * (hz + reach);
         const coastalSea = currentTheme === "coast" && z > shore - 1;
@@ -133,10 +135,7 @@ export function createEnvironmentDetails() {
       const coastal = theme === "coast";
       const alpine = theme === "alpine";
       const autumn = theme === "autumn";
-      const visibility =
-        kind === "fern" ? !desert && !coastal :
-        kind === "flower" ? true :
-        true;
+      const visibility = kind !== "fern" || (!desert && !coastal);
       mesh.visible = visibility;
       for (let i = 0; i < mesh.count; i++) {
         color.setHex(shades[i % shades.length]);
