@@ -18,7 +18,7 @@ const { createEnvironmentDetails } = module.exports;
 test("natural understory includes shrubs, stones, pebbles, flowers and ferns", () => {
   const details = createEnvironmentDetails();
   const expected = {
-    "environment-shrubs": 300,
+    "environment-shrubs": 1200,
     "environment-stones": 260,
     "environment-pebbles": 1500,
     "environment-flowers": 1800,
