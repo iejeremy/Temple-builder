@@ -18,11 +18,11 @@ const { createEnvironmentDetails } = module.exports;
 test("natural understory includes shrubs, stones, pebbles, flowers and ferns", () => {
   const details = createEnvironmentDetails();
   const expected = {
-    "environment-shrubs": 520,
-    "environment-stones": 320,
-    "environment-pebbles": 2600,
-    "environment-flowers": 2200,
-    "environment-ferns": 1300,
+    "environment-shrubs": 900,
+    "environment-stones": 460,
+    "environment-pebbles": 3600,
+    "environment-flowers": 2800,
+    "environment-ferns": 1900,
   };
   for (const [name, count] of Object.entries(expected)) {
     const mesh = details.root.getObjectByName(name);
@@ -70,7 +70,7 @@ test("biome changes recolor the understory and keep coastal details on land", ()
   const gardenColor = Array.from(shrub.instanceColor.array);
   for (const theme of ["desert", "twilight", "autumn", "alpine", "coast", "garden"]) {
     details.setTheme(theme);
-    assert.equal(shrub.count, 520);
+    assert.equal(shrub.count, 900);
     assert.ok(shrub.instanceMatrix.array.every(Number.isFinite));
   }
   details.setTheme("coast");
