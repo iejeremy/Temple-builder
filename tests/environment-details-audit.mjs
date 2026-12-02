@@ -44,13 +44,19 @@ test("all details stay outside the editable clearing and are deterministic", () 
     const second = b.root.getObjectByName(name);
     assert.deepEqual(first.instanceMatrix.array, second.instanceMatrix.array);
     const matrix = new THREE.Matrix4();
+    const quadrants = new Set();
+    let farthest = 0;
     for (let i = 0; i < first.count; i++) {
       first.getMatrixAt(i, matrix);
       if (Math.abs(matrix.determinant()) < 1e-10) continue;
       const x = matrix.elements[12];
       const z = matrix.elements[14];
       assert.ok(Math.abs(x) > 16.8 || Math.abs(z) > 12.8);
+      quadrants.add(`${x < 0 ? "W" : "E"}${z < 0 ? "N" : "S"}`);
+      farthest = Math.max(farthest, Math.hypot(x, z));
     }
+    assert.equal(quadrants.size, 4, `${name} should populate all landscape directions`);
+    assert.ok(farthest > 35, `${name} should extend beyond the near-site perimeter`);
   }
   a.dispose();
   b.dispose();
