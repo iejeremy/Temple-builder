@@ -184,7 +184,10 @@ export function createEnvironmentLandscape(){
     const theme=currentTheme,preset=sceneryPresets[theme],coastal=theme==="coast",shore=(root.userData.clearing?.hz||7)+7;
     root.userData.theme=theme;
     naturalDetails.setTheme(theme);
-    woodland.visible=preset.forest!=="none";treeContacts.visible=woodland.visible;grass.visible=theme!=="desert";
+    woodland.visible=preset.forest!=="none";treeContacts.visible=woodland.visible;grass.visible=true;
+    const grassPalettes:Record<LandscapeTheme,number[]>={jungle:[0x245b32,0x34743b,0x4b8540,0x1c4c2e],forest:[0x355e35,0x4b713b,0x678248,0x294e32],garden:[0x496d37,0x638044,0x7b8b4b],desert:[0xa18a51,0xb39a60,0x887849,0xc0a36a],twilight:[0x3c5848,0x52684d,0x6a7753],autumn:[0x8c713c,0xa58a45,0x6f713c,0xb4773b],alpine:[0x57734e,0x77916a,0x91a17b],coast:[0x8a8d5b,0xa7a06b,0x687b50]};
+    for(let i=0;i<grass.count;i++){color.setHex(grassPalettes[theme][i%grassPalettes[theme].length]);grass.setColorAt(i,color);}
+    if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
     // Change background species only. Every tree retains its established position,
     // scale and hundreds of small leaves, with the same two meshes per tree.
     woodland.children.slice().forEach((old,i)=>{
