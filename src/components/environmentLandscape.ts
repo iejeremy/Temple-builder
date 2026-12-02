@@ -188,7 +188,7 @@ export function createEnvironmentLandscape(){
     // Change background species only. Every tree retains its established position,
     // scale and hundreds of small leaves, with the same two meshes per tree.
     woodland.children.slice().forEach((old,i)=>{
-      const style=preset.forest==="pine"?(i%5?"pine":"cypress"):preset.forest==="cypress"?"cypress":(["broadleaf","broadleaf","pine","cypress"] as const)[i%4];
+      const style=preset.forest==="jungle"?(["palm","broadleaf","broadleaf","palm","broadleaf","cypress"] as const)[i%6]:preset.forest==="desert"?(["acacia","acacia","acacia","cypress"] as const)[i%4]:preset.forest==="forest"?(["broadleaf","broadleaf","pine","cypress","broadleaf","pine"] as const)[i%6]:preset.forest==="pine"?(i%5?"pine":"cypress"):preset.forest==="cypress"?"cypress":(["broadleaf","broadleaf","pine","cypress"] as const)[i%4];
       let tree=old;
       if(old.userData.treeStyle!==style){
         tree=addSceneryTree(new THREE.Group(),style,i*101+1);tree.position.copy(old.position);tree.rotation.copy(old.rotation);tree.scale.copy(old.scale);tree.userData.layoutVisible=old.userData.layoutVisible;
@@ -198,8 +198,8 @@ export function createEnvironmentLandscape(){
       tree.visible=tree.userData.layoutVisible!==false&&(!coastal||tree.position.z+2.5<shore);
       const leaves=tree.children[1] as THREE.InstancedMesh;
       if(!leaves.userData.originalColors)leaves.userData.originalColors=new Float32Array(leaves.instanceColor!.array);
-      if(theme==="autumn"&&style==="broadleaf"){
-        const palette=[0xb65c2e,0xc58c35,0x934425,0xd1a545,0xa86c32,0x8b793f];
+      if((theme==="autumn"||theme==="jungle"||theme==="forest")&&style!=="pine"){
+        const palette=theme==="autumn"?[0xb65c2e,0xc58c35,0x934425,0xd1a545,0xa86c32,0x8b793f]:theme==="jungle"?[0x174f30,0x23683a,0x2f7b42,0x3e8748,0x145b3b,0x5b9148]:[0x254f2e,0x35683a,0x456f3d,0x547b45,0x2b5a37,0x6a8448];
         for(let n=0;n<leaves.count;n++){color.setHex(palette[(n+i)%palette.length]);leaves.setColorAt(n,color);}
       }else leaves.instanceColor!.array.set(leaves.userData.originalColors);
       leaves.instanceColor!.needsUpdate=true;
@@ -218,7 +218,7 @@ export function createEnvironmentLandscape(){
     }
     for(const c of courses){c.bank.visible=theme!=="desert"&&!coastal;c.water.visible=c.bank.visible;}ripples.visible=theme!=="desert"&&!coastal;
     ocean.visible=beach.visible=coastal;ocean.position.set(0,.062,shore+1024);beach.position.set(0,.025,shore);
-    waterMaterial.color.setHex(theme==="twilight"?0xc5d0de:theme==="alpine"?0xb9dce4:0xffffff);
+    waterMaterial.color.setHex(theme==="twilight"?0xc5d0de:theme==="alpine"?0xb9dce4:theme==="jungle"?0x9acfc0:0xffffff);
     const target=sceneryPresets[theme].ground.grass,base=sceneryPresets.garden.ground.grass;
     const baseColor=new THREE.Color().setRGB(base[0]/255,base[1]/255,base[2]/255,THREE.SRGBColorSpace);
     color.setRGB(target[0]/255,target[1]/255,target[2]/255,THREE.SRGBColorSpace);
