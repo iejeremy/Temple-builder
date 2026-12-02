@@ -6,6 +6,7 @@ import { contactShadowTexture } from "./naturalLighting";
 import { waterGeometry, bankGeometry, createWaterMaterials, rippleGeometry } from "./sceneryWater";
 import { shadeBoulderSurface, shadeGrassSurface } from "./scenerySurfaces";
 import { createEnvironmentDetails } from "./environmentDetails";
+import { ecologyVisible } from "./biomeEcology";
 
 const random=(n:number)=>{const x=Math.sin(n*127.1+41.7)*43758.5453;return x-Math.floor(x);};
 type Course={curve:THREE.CatmullRomCurve3;width:number;bank:THREE.Mesh;water:THREE.Mesh};
@@ -188,7 +189,7 @@ export function createEnvironmentLandscape(){
     const theme=currentTheme,preset=sceneryPresets[theme],coastal=theme==="coast",shore=(root.userData.clearing?.hz||7)+7;
     root.userData.theme=theme;
     naturalDetails.setTheme(theme);
-    woodland.visible=preset.forest!=="none";treeContacts.visible=woodland.visible;grass.visible=theme!=="desert";
+    woodland.visible=preset.forest!=="none";treeContacts.visible=woodland.visible;grass.visible=true;
     // Change background species only. Every tree retains its established position,
     // scale and hundreds of small leaves, with the same two meshes per tree.
     woodland.children.slice().forEach((old,i)=>{
@@ -199,7 +200,7 @@ export function createEnvironmentLandscape(){
         const index=woodland.children.indexOf(old);woodland.remove(old);woodland.add(tree);woodland.children.splice(woodland.children.indexOf(tree),1);woodland.children.splice(index,0,tree);
         old.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});
       }
-      tree.visible=tree.userData.layoutVisible!==false&&(!coastal||tree.position.z+2.5<shore);
+      tree.visible=tree.userData.layoutVisible!==false&&ecologyVisible(theme,"trees",i)&&(!coastal||tree.position.z+2.5<shore);
       const leaves=tree.children[1] as THREE.InstancedMesh;
       if(!leaves.userData.originalColors)leaves.userData.originalColors=new Float32Array(leaves.instanceColor!.array);
       if(theme==="autumn"&&style==="broadleaf"){
@@ -210,6 +211,7 @@ export function createEnvironmentLandscape(){
     });
     for(const mesh of [rocks,grass,hills,treeContacts,rockContacts]){
       const base=matrices.get(mesh);if(!base)continue;mesh.instanceMatrix.array.set(base);
+      if(mesh===grass){const matrix=new THREE.Matrix4();for(let i=0;i<mesh.count;i++){if(!ecologyVisible(theme,"grass",i)){matrix.makeScale(0,0,0);mesh.setMatrixAt(i,matrix);}}}
       if(coastal){
         mesh.geometry.computeBoundingBox();const box=new THREE.Box3(),matrix=new THREE.Matrix4();
         for(let i=0;i<mesh.count;i++){
