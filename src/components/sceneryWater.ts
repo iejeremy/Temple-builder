@@ -28,7 +28,8 @@ function courseGeometry(curve:WaterCurve,width:number,height:number,bank:boolean
     const padding=bank?.48+width*.18:0,outer=half+padding;
     for(let j=0;j<across.length;j++){
       const s=across[j],distance=Math.abs(s)*outer,edge=bank?clamp((distance-half)/Math.max(.01,padding)):Math.abs(s);
-      const cross=bank?0:(1-s*s);\n      const surfaceY=bank?height:height-.045*cross+.006*Math.sin(t*31+s*5);\n      positions.push(p.x+normal.x*s*outer,surfaceY,p.z+normal.z*s*outer);
+      const cross=bank?0:(1-s*s);
+      const surfaceY=bank?height:height-.045*cross+.006*Math.sin(t*31+s*5);\n      positions.push(p.x+normal.x*s*outer,surfaceY,p.z+normal.z*s*outer);
       // World-sized UVs keep ripple spacing consistent between short creeks and long rivers.
       uvs.push(s*outer,t*length);
       if(bank){
