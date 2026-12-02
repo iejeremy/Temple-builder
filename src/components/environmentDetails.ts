@@ -72,6 +72,8 @@ export function createEnvironmentDetails() {
   const palette: Record<LandscapeTheme, {
     shrub: number[]; stone: number[]; pebble: number[]; flower: number[]; fern: number[];
   }> = {
+    jungle: { shrub: [0x174b32, 0x23613a, 0x2f7540, 0x397c48, 0x477e3d, 0x1e593b], stone: [0x555e4b, 0x74775c, 0x4b6250], pebble: [0x777b67, 0x96957a, 0x5d6c5c], flower: [0xe5c65e, 0xe58b83, 0xd8d1a0], fern: [0x175b35, 0x267344, 0x3d874b] },
+    forest: { shrub: [0x244a2c, 0x315d35, 0x456b3b, 0x587642, 0x2c5538], stone: [0x62685c, 0x777a6c, 0x505b50], pebble: [0x777c6b, 0x969987, 0x5d685c], flower: [0xd9d1a7, 0xc5a4c8, 0xe0b76a], fern: [0x2d6539, 0x417b46, 0x5a8b4f] },
     garden: { shrub: [0x355c35, 0x496b3b, 0x5c7841, 0x71834a, 0x78904c, 0x294d36], stone: [0x77786e, 0x928d7e, 0x686d68], pebble: [0x8c887b, 0xaaa18e, 0x6e756f], flower: [0xe9e0c2, 0xc7a6d7, 0xe0b56b], fern: [0x4e7543, 0x63884c, 0x799257] },
     desert: { shrub: [0x8d824e, 0xa28c57, 0x6e7948, 0xb09a60, 0x777b45], stone: [0x9c7959, 0xb18b67, 0x766b5c], pebble: [0xb69a75, 0x8f7c65, 0xc4ad88], flower: [0xc58b63, 0xd1b36e, 0x9d9a61], fern: [0x8b8a55, 0xa39b61, 0x777b4c] },
     twilight: { shrub: [0x334d43, 0x4c5e52, 0x665d50, 0x293f3b, 0x59684b], stone: [0x555c68, 0x77717a, 0x484e5b], pebble: [0x69717b, 0x8a8580, 0x535d66], flower: [0xb9a0cb, 0xe0a68e, 0xd6c48b], fern: [0x405f52, 0x526e61, 0x687c68] },
@@ -96,14 +98,14 @@ export function createEnvironmentDetails() {
         const angle = random(seed * 19 + 5) * Math.PI * 2;
         const dx = Math.cos(angle), dz = Math.sin(angle);
         const edge = Math.max(hx / Math.max(Math.abs(dx), 0.001), hz / Math.max(Math.abs(dz), 0.001));
-        const reach = 3.2 + Math.sqrt(random(seed * 23 + 9)) * (kind === "shrub" ? 88 : 68);
+        const reach = 3.2 + Math.sqrt(random(seed * 23 + 9)) * (kind === "shrub" ? (currentTheme === "jungle" ? 104 : currentTheme === "forest" ? 94 : 88) : 68);
         const x = dx * (edge + reach);
         const z = dz * (edge + reach);
         const coastalSea = currentTheme === "coast" && z > shore - 1;
         const flowerGap = kind === "flower" && random(i + 401) > 0.42;
         const hidden = coastalSea || flowerGap || (Math.abs(x) < hx + 2.8 && Math.abs(z) < hz + 2.8);
         const scale = kind === "shrub"
-          ? 0.42 + random(i + 51) * 1.18
+          ? (currentTheme === "jungle" ? 0.62 + random(i + 51) * 1.45 : currentTheme === "forest" ? 0.52 + random(i + 51) * 1.3 : 0.42 + random(i + 51) * 1.18)
           : kind === "stone"
             ? 0.18 + random(i + 71) * 0.72
             : kind === "pebble"
