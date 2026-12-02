@@ -10,9 +10,8 @@ type DetailKind = "shrub" | "stone" | "pebble" | "flower" | "fern";
 type DetailMesh = { mesh: THREE.InstancedMesh; kind: DetailKind };
 
 /**
- * A deterministic, low-draw-call understory layer for the landscape perimeter.
- * It deliberately stays outside the editable building clearing and never joins
- * the selectable/savable temple geometry.
+ * Deterministic, clustered understory around the complete site perimeter.
+ * Decorative instances never join selectable/savable temple geometry.
  */
 export function createEnvironmentDetails() {
   const root = new THREE.Group();
@@ -23,18 +22,12 @@ export function createEnvironmentDetails() {
   let lastBounds = new THREE.Box3();
 
   const makeMaterial = () =>
-    new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 1,
-      vertexColors: true,
-    });
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true });
 
   const shrubGeometry = new THREE.IcosahedronGeometry(1, 1);
   const shrubPosition = shrubGeometry.getAttribute("position");
   for (let i = 0; i < shrubPosition.count; i++) {
-    const x = shrubPosition.getX(i);
-    const y = shrubPosition.getY(i);
-    const z = shrubPosition.getZ(i);
+    const x = shrubPosition.getX(i), y = shrubPosition.getY(i), z = shrubPosition.getZ(i);
     const wobble = 1 + 0.12 * Math.sin(x * 8 + z * 5) * Math.cos(y * 7);
     shrubPosition.setXYZ(i, x * wobble, y * wobble, z * wobble);
   }
@@ -44,21 +37,19 @@ export function createEnvironmentDetails() {
   const pebbleGeometry = new THREE.IcosahedronGeometry(1, 0);
   const flowerGeometry = new THREE.OctahedronGeometry(0.075, 0);
   const fernGeometry = new THREE.BufferGeometry();
-  fernGeometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(
-      [-0.025, 0, 0, 0.025, 0, 0, 0.012, 0.38, 0.015],
-      3,
-    ),
-  );
+  fernGeometry.setAttribute("position", new THREE.Float32BufferAttribute(
+    [-0.025, 0, 0, 0.025, 0, 0, 0.012, 0.38, 0.015], 3,
+  ));
   fernGeometry.computeVertexNormals();
 
+  // Increase the visible understory without adding draw calls: each species
+  // remains one instanced mesh, with more natural clusters instead of speckles.
   const specs: Array<[DetailKind, THREE.BufferGeometry, number]> = [
-    ["shrub", shrubGeometry, 300],
-    ["stone", stoneGeometry, 260],
-    ["pebble", pebbleGeometry, 1500],
-    ["flower", flowerGeometry, 1800],
-    ["fern", fernGeometry, 900],
+    ["shrub", shrubGeometry, 520],
+    ["stone", stoneGeometry, 320],
+    ["pebble", pebbleGeometry, 2600],
+    ["flower", flowerGeometry, 2200],
+    ["fern", fernGeometry, 1300],
   ];
   const details: DetailMesh[] = specs.map(([kind, geometry, count]) => {
     const mesh = new THREE.InstancedMesh(geometry, makeMaterial(), count);
@@ -80,37 +71,48 @@ export function createEnvironmentDetails() {
     coast: { shrub: [0x657653, 0x879064, 0x9c9b6b], stone: [0x99958a, 0xb4ad9c, 0x777d78], pebble: [0xb4ad9c, 0x8d9994, 0xc6bba5], flower: [0xe5d6b4, 0xc4a7a1, 0xe0c77f], fern: [0x75805c, 0x91946a, 0xa4a078] },
   };
 
+  const sitePoint = (seed: number, hx: number, hz: number) => {
+    const angle = random(seed * 19 + 5) * Math.PI * 2;
+    const dx = Math.cos(angle), dz = Math.sin(angle);
+    const edge = Math.max(hx / Math.max(Math.abs(dx), 0.001), hz / Math.max(Math.abs(dz), 0.001));
+    const reach = 3.2 + Math.sqrt(random(seed * 23 + 9)) * 68;
+    return new THREE.Vector2(dx * (edge + reach), dz * (edge + reach));
+  };
+
+  const clusteredPoint = (index: number, kindOffset: number, clusterSize: number, radius: number, hx: number, hz: number) => {
+    const cluster = Math.floor(index / clusterSize);
+    const center = sitePoint(cluster + kindOffset * 1000, hx, hz);
+    const seed = index + kindOffset * 10000;
+    const angle = random(seed * 7 + 3) * Math.PI * 2;
+    const distance = Math.sqrt(random(seed * 11 + 5)) * radius;
+    return new THREE.Vector2(center.x + Math.cos(angle) * distance, center.y + Math.sin(angle) * distance);
+  };
+
   const setBounds = (bounds: THREE.Box3) => {
     lastBounds = bounds.clone();
     const size = bounds.isEmpty() ? new THREE.Vector3(10, 0, 10) : bounds.getSize(new THREE.Vector3());
-    const hx = Math.max(5, size.x / 2) + 2;
-    const hz = Math.max(5, size.z / 2) + 2;
+    const hx = Math.max(5, size.x / 2) + 2, hz = Math.max(5, size.z / 2) + 2;
     const shore = hz + 7;
 
     for (const { mesh, kind } of details) {
       for (let i = 0; i < mesh.count; i++) {
-        const kindOffset = ({ shrub: 101, stone: 203, pebble: 307, flower: 409, fern: 503 } as const)[kind];
-        const seed = i + kindOffset;
-        // Place each species around the whole site and out through the visible
-        // landscape. A radial distribution avoids the old square/strip boundary.
-        const angle = random(seed * 19 + 5) * Math.PI * 2;
-        const dx = Math.cos(angle), dz = Math.sin(angle);
-        const edge = Math.max(hx / Math.max(Math.abs(dx), 0.001), hz / Math.max(Math.abs(dz), 0.001));
-        const reach = 3.2 + Math.sqrt(random(seed * 23 + 9)) * 68;
-        const x = dx * (edge + reach);
-        const z = dz * (edge + reach);
+        const config = ({
+          shrub: { offset: 101, cluster: 20, radius: 3.8 },
+          stone: { offset: 203, cluster: 8, radius: 2.8 },
+          pebble: { offset: 307, cluster: 13, radius: 2.2 },
+          flower: { offset: 409, cluster: 22, radius: 4.6 },
+          fern: { offset: 503, cluster: 13, radius: 3.2 },
+        } as const)[kind];
+        const point = clusteredPoint(i, config.offset, config.cluster, config.radius, hx, hz);
+        const x = point.x, z = point.y;
         const coastalSea = currentTheme === "coast" && z > shore - 1;
-        const flowerGap = kind === "flower" && random(i + 401) > 0.42;
+        const flowerGap = kind === "flower" && random(i + 401) > 0.46;
         const hidden = coastalSea || flowerGap || (Math.abs(x) < hx + 2.8 && Math.abs(z) < hz + 2.8);
-        const scale = kind === "shrub"
-          ? 0.55 + random(i + 51) * 0.9
-          : kind === "stone"
-            ? 0.18 + random(i + 71) * 0.72
-            : kind === "pebble"
-              ? 0.035 + random(i + 81) * 0.12
-              : kind === "flower"
-                ? 0.55 + random(i + 91) * 0.9
-                : 0.5 + random(i + 101) * 0.9;
+        const scale = kind === "shrub" ? 0.72 + random(i + 51) * 1.05
+          : kind === "stone" ? 0.2 + random(i + 71) * 0.78
+          : kind === "pebble" ? 0.045 + random(i + 81) * 0.15
+          : kind === "flower" ? 0.65 + random(i + 91) * 1.05
+          : 0.65 + random(i + 101) * 1.05;
 
         dummy.position.set(x, kind === "stone" ? scale * 0.28 : kind === "pebble" ? scale * 0.35 : 0.025, z);
         dummy.rotation.set(
@@ -134,12 +136,9 @@ export function createEnvironmentDetails() {
     const colors = palette[theme];
     for (const { mesh, kind } of details) {
       const shades = colors[kind];
-      const desert = theme === "desert";
-      const coastal = theme === "coast";
-      const alpine = theme === "alpine";
-      const autumn = theme === "autumn";
-      const visibility = kind !== "fern" || (!desert && !coastal);
-      mesh.visible = visibility;
+      const desert = theme === "desert", coastal = theme === "coast";
+      const alpine = theme === "alpine", autumn = theme === "autumn";
+      mesh.visible = kind !== "fern" || (!desert && !coastal);
       for (let i = 0; i < mesh.count; i++) {
         color.setHex(shades[i % shades.length]);
         if (kind === "shrub" && autumn) color.offsetHSL(0.015, 0.08, -0.02);
