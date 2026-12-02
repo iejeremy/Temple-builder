@@ -24,18 +24,19 @@ function courseGeometry(curve:WaterCurve,width:number,height:number,bank:boolean
   const wet=new THREE.Color(0x696b53),dry=new THREE.Color(0x9b977e),color=new THREE.Color();
   for(let i=0;i<=steps;i++){
     const t=i/steps,p=curve.getPoint(t),d=curve.getTangent(t),normal=new THREE.Vector3(d.z,0,-d.x).normalize();
-    const half=width*.5*(1+.075*Math.sin(t*19)+.035*Math.sin(t*43)+.02*Math.sin(t*71));
-    const padding=bank?.32+width*.12:0,outer=half+padding;
+    const half=width*.5*(1+.14*Math.sin(t*17)+.075*Math.sin(t*37)+.035*Math.sin(t*79));
+    const padding=bank?.48+width*.18:0,outer=half+padding;
     for(let j=0;j<across.length;j++){
       const s=across[j],distance=Math.abs(s)*outer,edge=bank?clamp((distance-half)/Math.max(.01,padding)):Math.abs(s);
-      positions.push(p.x+normal.x*s*outer,height,p.z+normal.z*s*outer);
+      const cross=bank?0:(1-s*s);
+      const surfaceY=bank?height:height-.045*cross+.006*Math.sin(t*31+s*5);\n      positions.push(p.x+normal.x*s*outer,surfaceY,p.z+normal.z*s*outer);
       // World-sized UVs keep ripple spacing consistent between short creeks and long rivers.
       uvs.push(s*outer,t*length);
       if(bank){
         color.copy(wet).lerp(dry,edge);const alpha=1-edge*edge*(3-2*edge);
         colors.push(color.r,color.g,color.b,alpha);
       }else{
-        const shallowness=Math.pow(edge,2.3),pool=.88+.1*Math.sin(t*17)+.035*Math.sin(t*41);
+        const shallowness=Math.pow(edge,1.7),pool=.86+.11*Math.sin(t*17)+.045*Math.sin(t*41)+.025*Math.sin(t*67);
         color.copy(deep).multiplyScalar(pool).lerp(shallow,shallowness);colors.push(color.r,color.g,color.b);
       }
       if(i<steps&&j<across.length-1){const k=i*across.length+j;indices.push(k,k+across.length,k+1,k+1,k+across.length,k+across.length+1);}

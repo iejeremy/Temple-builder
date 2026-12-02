@@ -5,33 +5,45 @@ import { addNaturalScenery } from "./naturalScenery";
 import { contactShadowTexture } from "./naturalLighting";
 import { waterGeometry, bankGeometry, createWaterMaterials, rippleGeometry } from "./sceneryWater";
 import { shadeBoulderSurface, shadeGrassSurface } from "./scenerySurfaces";
+import { createEnvironmentDetails } from "./environmentDetails";
+import { ecologyVisible } from "./biomeEcology";
 
 const random=(n:number)=>{const x=Math.sin(n*127.1+41.7)*43758.5453;return x-Math.floor(x);};
 type Course={curve:THREE.CatmullRomCurve3;width:number;bank:THREE.Mesh;water:THREE.Mesh};
 /** Decorative environment only: never participates in selection, saving or camera fitting. */
 export function createEnvironmentLandscape(){
   const root=new THREE.Group();root.name="environment-landscape";
+  const naturalDetails=createEnvironmentDetails();root.add(naturalDetails.root);
   const contactMap=contactShadowTexture();
   const contactMaterial=new THREE.MeshBasicMaterial({color:0x27281d,map:contactMap,transparent:true,opacity:.28,depthWrite:false});
   const contactGeometry=new THREE.PlaneGeometry(1,1);contactGeometry.rotateX(-Math.PI/2);
-  const treeContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,54),rockContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,64);
+  const treeContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,126),rockContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,64);
   treeContacts.name="tree-contact-shadows";rockContacts.name="rock-contact-shadows";root.add(treeContacts,rockContacts);
   const woodland=new THREE.Group();woodland.name="environment-trees";root.add(woodland);
-  for(let i=0;i<54;i++){
+  for(let i=0;i<126;i++){
     const tree=addSceneryTree(new THREE.Group(),(["broadleaf","broadleaf","pine","cypress"] as const)[i%4],i*101+1);
     tree.rotation.y=random(i+91)*Math.PI*2;tree.scale.setScalar(.74+random(i+51)*.6);woodland.add(tree);
   }
   const stoneMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,vertexColors:true});
   const rocks=new THREE.InstancedMesh(shadeBoulderSurface(new THREE.IcosahedronGeometry(1,1)),stoneMaterial,64);rocks.name="environment-boulders";rocks.castShadow=true;rocks.receiveShadow=true;root.add(rocks);
-  const blade=new THREE.BufferGeometry();blade.setAttribute("position",new THREE.Float32BufferAttribute([-.035,0,0,.035,0,0,.075,.45,.025],3));blade.computeVertexNormals();
+  const blade=new THREE.BufferGeometry();
+  // Each instance is a small three-blade tuft, not a single thin needle.
+  // Crossed leaves stay readable from oblique mobile camera angles at no extra draw calls.
+  const bladeVertices:number[]=[];
+  for(const angle of [0,Math.PI/3,Math.PI*2/3]){
+    const sideX=Math.cos(angle)*.052,sideZ=Math.sin(angle)*.052;
+    const tipX=Math.sin(angle)*.12,tipZ=Math.cos(angle)*.12;
+    bladeVertices.push(-sideX,0,-sideZ,sideX,0,sideZ,tipX,.62,tipZ);
+  }
+  blade.setAttribute("position",new THREE.Float32BufferAttribute(bladeVertices,3));blade.computeVertexNormals();
   shadeGrassSurface(blade);
-  const grass=new THREE.InstancedMesh(blade,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide,vertexColors:true}),5600);grass.name="environment-grass";grass.receiveShadow=true;root.add(grass);
+  const grass=new THREE.InstancedMesh(blade,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide,vertexColors:true}),42000);grass.name="environment-grass";grass.receiveShadow=true;root.add(grass);
   const hillSource=new THREE.Group();addNaturalScenery(hillSource,{id:"environment-hill",kind:"hill",x:0,z:0,scale:1,rotation:0});
   const hillMesh=hillSource.children[0] as THREE.Mesh;
   const hills=new THREE.InstancedMesh(hillMesh.geometry,hillMesh.material,8);hills.name="environment-near-hills";hills.receiveShadow=true;root.add(hills);
   const waterMaterials=createWaterMaterials(),bankMaterial=waterMaterials.bank,waterMaterial=waterMaterials.water;
   const courses:Course[]=[];
-  for(const width of [2.6,1.05]){
+  for(const width of [3.8,1.75]){
     const bank=new THREE.Mesh(new THREE.BufferGeometry(),bankMaterial),water=new THREE.Mesh(new THREE.BufferGeometry(),waterMaterial);
     bank.receiveShadow=true;water.receiveShadow=true;root.add(bank,water);
     courses.push({curve:new THREE.CatmullRomCurve3(),width,bank,water});
@@ -64,13 +76,19 @@ export function createEnvironmentLandscape(){
     root.position.set(center.x,0,center.z);
     const key=`${hx.toFixed(2)},${hz.toFixed(2)}`;if(key===lastLayout)return;lastLayout=key;
     root.userData.clearing={hx,hz};
+    naturalDetails.setBounds(bounds);
     const point=(i:number,clearance:number,spread:number)=>{
-      const side=i%4,along=random(i*13+7)*2-1,out=clearance+random(i*13+9)*spread;
-      return new THREE.Vector3(side<2?(side===0?-1:1)*(hx+out):along*(hx+spread),0,side<2?along*(hz+spread):(side===2?-1:1)*(hz+out));
+      // Scatter around the complete site in a radial habitat, not four narrow
+      // rectangular strips. The ray starts beyond the editable rectangle, then
+      // extends well into the visible landscape to avoid a hard square edge.
+      const angle=random(i*13+7)*Math.PI*2,dx=Math.cos(angle),dz=Math.sin(angle);
+      const edge=Math.max(hx/Math.max(Math.abs(dx),.001),hz/Math.max(Math.abs(dz),.001));
+      const distance=edge+clearance+Math.sqrt(random(i*13+9))*spread;
+      return new THREE.Vector3(dx*distance,0,dz*distance);
     };
     const junction=new THREE.Vector3(-hx-5,0,hz+3.5);
-    courses[0].curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-hx-8,0,-58),new THREE.Vector3(-hx-5,0,-28),new THREE.Vector3(-hx-6,0,-8),junction,new THREE.Vector3(-hx-9,0,hz+28),new THREE.Vector3(-hx-7,0,hz+54)]);
-    courses[1].curve=new THREE.CatmullRomCurve3([junction,new THREE.Vector3(-hx-1,0,hz+3),new THREE.Vector3(3,0,hz+4),new THREE.Vector3(hx+17,0,hz+3),new THREE.Vector3(hx+35,0,hz+18)]);
+    courses[0].curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-hx-10,0,-76),new THREE.Vector3(-hx-4,0,-58),new THREE.Vector3(-hx-11,0,-39),new THREE.Vector3(-hx-3,0,-22),new THREE.Vector3(-hx-9,0,-7),junction,new THREE.Vector3(-hx-12,0,hz+18),new THREE.Vector3(-hx-5,0,hz+35),new THREE.Vector3(-hx-10,0,hz+52),new THREE.Vector3(-hx-6,0,hz+74)]);
+    courses[1].curve=new THREE.CatmullRomCurve3([junction,new THREE.Vector3(-hx-2,0,hz-1),new THREE.Vector3(1,0,hz+9),new THREE.Vector3(hx+10,0,hz+1),new THREE.Vector3(hx+20,0,hz+10),new THREE.Vector3(hx+31,0,hz+8),new THREE.Vector3(hx+43,0,hz+23)]);
     for(const [index,course] of courses.entries()){course.bank.geometry.dispose();course.water.geometry.dispose();course.bank.geometry=bankGeometry(course.curve,course.width,.035+index*.003);course.water.geometry=waterGeometry(course.curve,course.width,.065+index*.003);}
     const wetSamples=courses.map(c=>({points:c.curve.getPoints(128),width:c.width}));
     // Distance to the sampled segments, rather than just their endpoints. This
@@ -103,7 +121,7 @@ export function createEnvironmentLandscape(){
       }
       return p;
     };
-    const groves=Array.from({length:9},(_,i)=>point(i+400,7,19));
+    const groves=Array.from({length:21},(_,i)=>point(i+400,18,132));
     const occupied:THREE.Vector3[]=[];
     woodland.children.forEach((tree,i)=>{
       // Six differently sized trees per loose grove, with air between crowns.
@@ -120,7 +138,7 @@ export function createEnvironmentLandscape(){
     const rockPositions:THREE.Vector3[]=[];
     for(let i=0;i<64;i++){
       const cluster=Math.floor((i-32)/4),scale=.22+Math.pow(random(i+19),1.4)*1.02;
-      let p=point(cluster+72,3,16);
+      let p=point(cluster+72,5,46);
       if(i<32){
         const c=courses[i%2],t=(Math.floor(i/4)+.18+random(i+401)*.6)/8;p=c.curve.getPoint(t);const tangent=c.curve.getTangent(t);
         p.add(new THREE.Vector3(tangent.z,0,-tangent.x).multiplyScalar((Math.floor(i/2)%2?1:-1)*(c.width*.5+.5+scale*.7)));
@@ -133,31 +151,26 @@ export function createEnvironmentLandscape(){
       color.setHSL(.12+random(i+20)*.05,.07, .38+random(i+3)*.17-(bankDistance(p)<1.5?.055:0)).convertSRGBToLinear();rocks.setColorAt(i,color);
       dummy.position.set(p.x,.019,p.z);dummy.rotation.set(0,random(i+6)*6.28,0);dummy.scale.set(scale*2,1,scale*1.6);dummy.updateMatrix();rockContacts.setMatrixAt(i,dummy.matrix);
     }
-    // Generate patch centers once; individual blades reuse their local habitat.
-    const patches=Array.from({length:80},(_,cluster)=>{
-      let p=point(cluster+210,1.5,17);
-      if(cluster<40){
-        const c=courses[cluster%2],t=(Math.floor(cluster/2)+.2+random(cluster+840)*.6)/20;
-        p=c.curve.getPoint(t);const d=c.curve.getTangent(t);
-        p.add(new THREE.Vector3(d.z,0,-d.x).multiplyScalar((Math.floor(cluster/2)%2?1:-1)*(c.width*.5+1+random(cluster+850)*1.6)));
-      }
-      return p;
-    });
-    for(let i=0;i<5600;i++){
-      // Half the patches follow banks; the rest leave dry, open soil between groves.
-      const cluster=Math.floor(i/70),p=patches[cluster].clone(),a=random(i+12)*6.28,patchRadius=.8+random(cluster+901)*1.6;
-      const r=Math.sqrt(random(i+15))*patchRadius;
-      p.x+=Math.cos(a)*r;p.z+=Math.sin(a)*r;
+    // Uniform sunflower sampling covers the entire surrounding terrain instead
+    // of concentrating all grass in isolated circles. Small deterministic jitter
+    // prevents a visible grid while preserving even coverage at every distance.
+    const goldenAngle=Math.PI*(3-Math.sqrt(5));
+    for(let i=0;i<grass.count;i++){
+      const angle=i*goldenAngle+(random(i+1201)-.5)*.2;
+      const radius=Math.sqrt((i+.5)/grass.count)*150+(random(i+1203)-.5)*.3;
+      const p=new THREE.Vector3(Math.cos(angle)*radius,0,Math.sin(angle)*radius);
       const distance=bankDistance(p),moisture=THREE.MathUtils.clamp(1-distance/5,0,1);
-      const hidden=(Math.abs(p.x)<hx+.45&&Math.abs(p.z)<hz+.45)||distance<.35||random(i+607)>.96-r/patchRadius*.23;
+      const inClearing=Math.abs(p.x)<hx+.45&&Math.abs(p.z)<hz+.45;
+      const hidden=inClearing||distance<.35||random(i+607)>.985;
       dummy.position.copy(p);dummy.position.y=.015;dummy.rotation.set(0,random(i+8)*6.28,0);
-      const height=.38+random(i+18)*(.65+moisture*.9);
-      dummy.scale.set(hidden?0:.65+random(i+71)*.55,hidden?0:height,hidden?0:1);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);
+      const height=.42+random(i+18)*(.75+moisture*1.05);
+      const width=.8+random(i+71)*.45;
+      dummy.scale.set(hidden?0:width,hidden?0:height,hidden?0:width);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);
       color.setHSL(.19+moisture*.045+random(i+4)*.045,.25+moisture*.12,.34+random(i+11)*.12-moisture*.035).convertSRGBToLinear();grass.setColorAt(i,color);
     }
     for(let i=0;i<8;i++){
       const sx=1.8+random(i)*1.1,sz=1.6+random(i+9),radius=4*Math.max(sx,sz);
-      let p=point(i+302,16,16);
+      let p=point(i+302,22,50);
       // Keep the flat watercourses and grounded grove/rock assets uncovered.
       for(let attempt=0;attempt<24;attempt++){
         p=point(i+302+attempt*8,16+attempt*2,16);
@@ -175,18 +188,19 @@ export function createEnvironmentLandscape(){
   applyTheme=()=>{
     const theme=currentTheme,preset=sceneryPresets[theme],coastal=theme==="coast",shore=(root.userData.clearing?.hz||7)+7;
     root.userData.theme=theme;
-    woodland.visible=preset.forest!=="none";treeContacts.visible=woodland.visible;grass.visible=theme!=="desert";
+    naturalDetails.setTheme(theme);
+    woodland.visible=preset.forest!=="none";treeContacts.visible=woodland.visible;grass.visible=true;
     // Change background species only. Every tree retains its established position,
     // scale and hundreds of small leaves, with the same two meshes per tree.
     woodland.children.slice().forEach((old,i)=>{
-      const style=preset.forest==="pine"?(i%5?"pine":"cypress"):preset.forest==="cypress"?"cypress":(["broadleaf","broadleaf","pine","cypress"] as const)[i%4];
+      const style=preset.forest==="pine"?(i%5?"pine":"cypress"):preset.forest==="cypress"?"cypress":preset.forest==="acacia"?"acacia":preset.forest==="jungle"?(["palm","palm","broadleaf","palm","cypress"] as const)[i%5]:(["broadleaf","broadleaf","pine","cypress"] as const)[i%4];
       let tree=old;
       if(old.userData.treeStyle!==style){
         tree=addSceneryTree(new THREE.Group(),style,i*101+1);tree.position.copy(old.position);tree.rotation.copy(old.rotation);tree.scale.copy(old.scale);tree.userData.layoutVisible=old.userData.layoutVisible;
         const index=woodland.children.indexOf(old);woodland.remove(old);woodland.add(tree);woodland.children.splice(woodland.children.indexOf(tree),1);woodland.children.splice(index,0,tree);
         old.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});
       }
-      tree.visible=tree.userData.layoutVisible!==false&&(!coastal||tree.position.z+2.5<shore);
+      tree.visible=tree.userData.layoutVisible!==false&&ecologyVisible(theme,"trees",i)&&(!coastal||tree.position.z+2.5<shore);
       const leaves=tree.children[1] as THREE.InstancedMesh;
       if(!leaves.userData.originalColors)leaves.userData.originalColors=new Float32Array(leaves.instanceColor!.array);
       if(theme==="autumn"&&style==="broadleaf"){
@@ -197,6 +211,8 @@ export function createEnvironmentLandscape(){
     });
     for(const mesh of [rocks,grass,hills,treeContacts,rockContacts]){
       const base=matrices.get(mesh);if(!base)continue;mesh.instanceMatrix.array.set(base);
+      if(mesh===grass){const matrix=new THREE.Matrix4();for(let i=0;i<mesh.count;i++){if(!ecologyVisible(theme,"grass",i)){matrix.makeScale(0,0,0);mesh.setMatrixAt(i,matrix);}}}
+      if(mesh===treeContacts){const matrix=new THREE.Matrix4();for(let i=0;i<mesh.count;i++){if(!woodland.children[i]?.visible){matrix.makeScale(0,0,0);mesh.setMatrixAt(i,matrix);}}}
       if(coastal){
         mesh.geometry.computeBoundingBox();const box=new THREE.Box3(),matrix=new THREE.Matrix4();
         for(let i=0;i<mesh.count;i++){
@@ -216,5 +232,5 @@ export function createEnvironmentLandscape(){
     (hills.material as THREE.MeshStandardMaterial).color.setRGB(color.r/baseColor.r,color.g/baseColor.g,color.b/baseColor.b);
   };
   const setTheme=(theme:LandscapeTheme)=>{currentTheme=theme;applyTheme();};
-  setBounds(new THREE.Box3());return {root,setBounds,setTheme,dispose(){contactMap.dispose();}};
+  setBounds(new THREE.Box3());return {root,setBounds,setTheme,dispose(){contactMap.dispose();naturalDetails.dispose();}};
 }

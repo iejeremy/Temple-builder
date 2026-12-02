@@ -3,11 +3,16 @@ on:
   pull_request:
     paths:
       - '**/sceneryTrees.ts'
+      - 'src/components/environmentLandscape.ts'
+      - 'src/components/environmentDetails.ts'
+      - 'tests/environment-audit.mjs'
+      - 'tests/environment-details-audit.mjs'
       - 'tests/foliage-shape-audit.cjs'
       - '.github/workflows/foliage-geometry.yml'
   workflow_dispatch:
 permissions:
   contents: read
+# Full landscape coverage, understory, foliage, type and production-build gate.
 jobs:
   foliage:
     runs-on: ubuntu-latest
