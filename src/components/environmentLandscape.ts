@@ -42,7 +42,7 @@ export function createEnvironmentLandscape(){
   const hills=new THREE.InstancedMesh(hillMesh.geometry,hillMesh.material,8);hills.name="environment-near-hills";hills.receiveShadow=true;root.add(hills);
   const waterMaterials=createWaterMaterials(),bankMaterial=waterMaterials.bank,waterMaterial=waterMaterials.water;
   const courses:Course[]=[];
-  for(const width of [2.6,1.05]){
+  for(const width of [3.8,1.75]){
     const bank=new THREE.Mesh(new THREE.BufferGeometry(),bankMaterial),water=new THREE.Mesh(new THREE.BufferGeometry(),waterMaterial);
     bank.receiveShadow=true;water.receiveShadow=true;root.add(bank,water);
     courses.push({curve:new THREE.CatmullRomCurve3(),width,bank,water});
@@ -86,8 +86,8 @@ export function createEnvironmentLandscape(){
       return new THREE.Vector3(dx*distance,0,dz*distance);
     };
     const junction=new THREE.Vector3(-hx-5,0,hz+3.5);
-    courses[0].curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-hx-8,0,-58),new THREE.Vector3(-hx-5,0,-28),new THREE.Vector3(-hx-6,0,-8),junction,new THREE.Vector3(-hx-9,0,hz+28),new THREE.Vector3(-hx-7,0,hz+54)]);
-    courses[1].curve=new THREE.CatmullRomCurve3([junction,new THREE.Vector3(-hx-1,0,hz+3),new THREE.Vector3(3,0,hz+4),new THREE.Vector3(hx+17,0,hz+3),new THREE.Vector3(hx+35,0,hz+18)]);
+    courses[0].curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-hx-10,0,-76),new THREE.Vector3(-hx-4,0,-58),new THREE.Vector3(-hx-11,0,-39),new THREE.Vector3(-hx-3,0,-22),new THREE.Vector3(-hx-9,0,-7),junction,new THREE.Vector3(-hx-12,0,hz+18),new THREE.Vector3(-hx-5,0,hz+35),new THREE.Vector3(-hx-10,0,hz+52),new THREE.Vector3(-hx-6,0,hz+74)]);
+    courses[1].curve=new THREE.CatmullRomCurve3([junction,new THREE.Vector3(-hx-2,0,hz-1),new THREE.Vector3(1,0,hz+9),new THREE.Vector3(hx+10,0,hz+1),new THREE.Vector3(hx+20,0,hz+10),new THREE.Vector3(hx+31,0,hz+8),new THREE.Vector3(hx+43,0,hz+23)]);
     for(const [index,course] of courses.entries()){course.bank.geometry.dispose();course.water.geometry.dispose();course.bank.geometry=bankGeometry(course.curve,course.width,.035+index*.003);course.water.geometry=waterGeometry(course.curve,course.width,.065+index*.003);}
     const wetSamples=courses.map(c=>({points:c.curve.getPoints(128),width:c.width}));
     // Distance to the sampled segments, rather than just their endpoints. This
