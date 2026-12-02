@@ -13,6 +13,14 @@ test('placed water preserves its established centerline and length',()=>{
 for(const [kind,width,length] of [['river',1.6,14],['creek',.55,10]])test(kind+' has upward surface normals, darker pools and feathered bank edges',()=>{
  const curve=placedWaterCurve(length),water=waterGeometry(curve,width),bank=bankGeometry(curve,width),normal=water.getAttribute('normal'),color=water.getAttribute('color'),alpha=bank.getAttribute('color');
  for(let i=0;i<normal.count;i++)assert.ok(normal.getY(i)>.99);
+ const positions=water.getAttribute('position');
+ for(let row of [0,32,64,96,128]){
+  const offset=row*7;
+  assert.ok(positions.getY(offset+3)<positions.getY(offset)+.01,'The channel should have a gently deeper centre than its shallows');
+ }
+ const widths=[];
+ for(let row of [0,16,32,48,64,80,96,112,128])widths.push(Math.abs(positions.getX(row*7+6)-positions.getX(row*7)));
+ assert.ok(Math.max(...widths)-Math.min(...widths)>.03,'The watercourse should vary naturally in width');
  for(let row=0;row<129;row++){const edge=row*7,center=edge+3;assert.ok(color.getX(center)+color.getY(center)+color.getZ(center)<color.getX(edge)+color.getY(edge)+color.getZ(edge));assert.equal(alpha.getW(row*9),0);assert.equal(alpha.getW(row*9+8),0);assert.equal(alpha.getW(row*9+4),1);}
  for(const g of [water,bank]){assert.ok(Array.from(g.attributes.position.array).every(Number.isFinite));g.computeBoundingBox();assert.ok(g.boundingBox.min.y>0);g.dispose();}
 });

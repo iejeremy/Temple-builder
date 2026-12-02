@@ -18,11 +18,11 @@ const { createEnvironmentDetails } = module.exports;
 test("natural understory includes shrubs, stones, pebbles, flowers and ferns", () => {
   const details = createEnvironmentDetails();
   const expected = {
-    "environment-shrubs": 300,
-    "environment-stones": 260,
-    "environment-pebbles": 1500,
-    "environment-flowers": 1800,
-    "environment-ferns": 900,
+    "environment-shrubs": 1300,
+    "environment-stones": 650,
+    "environment-pebbles": 5200,
+    "environment-flowers": 3800,
+    "environment-ferns": 2700,
   };
   for (const [name, count] of Object.entries(expected)) {
     const mesh = details.root.getObjectByName(name);
@@ -56,7 +56,7 @@ test("all details stay outside the editable clearing and are deterministic", () 
       farthest = Math.max(farthest, Math.hypot(x, z));
     }
     assert.equal(quadrants.size, 4, `${name} should populate all landscape directions`);
-    assert.ok(farthest > 35, `${name} should extend beyond the near-site perimeter`);
+    assert.ok(farthest > 100, `${name} should extend beyond the near-site perimeter`);
   }
   a.dispose();
   b.dispose();
@@ -70,7 +70,7 @@ test("biome changes recolor the understory and keep coastal details on land", ()
   const gardenColor = Array.from(shrub.instanceColor.array);
   for (const theme of ["desert", "twilight", "autumn", "alpine", "coast", "garden"]) {
     details.setTheme(theme);
-    assert.equal(shrub.count, 300);
+    assert.equal(shrub.count, 1300);
     assert.ok(shrub.instanceMatrix.array.every(Number.isFinite));
   }
   details.setTheme("coast");
