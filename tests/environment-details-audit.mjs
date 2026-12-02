@@ -70,13 +70,13 @@ test("biome changes recolor the understory and keep coastal details on land", ()
   details.setBounds(bounds);
   const shrubs = details.root.children.filter(mesh => mesh.name.startsWith("environment-shrubs-"));
   const gardenColors = shrubs.map(shrub => Array.from(shrub.instanceColor.array));
-  for (const theme of ["desert", "twilight", "autumn", "alpine", "coast", "garden"]) {
+  for (const theme of ["jungle", "forest", "desert", "twilight", "autumn", "alpine", "coast", "garden"]) {
     details.setTheme(theme);
     assert.ok(shrubs.every(shrub => shrub.count === 300 && shrub.instanceMatrix.array.every(Number.isFinite)));
   }
   details.setTheme("coast");
   const shore = 10 + 7;
-  for (const name of ["environment-shrubs", "environment-stones", "environment-pebbles", "environment-flowers", "environment-ferns"]) {
+  for (const name of ["environment-shrubs-1", "environment-shrubs-2", "environment-shrubs-3", "environment-shrubs-4", "environment-stones", "environment-pebbles", "environment-flowers", "environment-ferns"]) {
     const mesh = details.root.getObjectByName(name);
     const matrix = new THREE.Matrix4();
     for (let i = 0; i < mesh.count; i++) {
