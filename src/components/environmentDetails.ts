@@ -45,11 +45,11 @@ export function createEnvironmentDetails() {
   // Increase the visible understory without adding draw calls: each species
   // remains one instanced mesh, with more natural clusters instead of speckles.
   const specs: Array<[DetailKind, THREE.BufferGeometry, number]> = [
-    ["shrub", shrubGeometry, 520],
-    ["stone", stoneGeometry, 320],
-    ["pebble", pebbleGeometry, 2600],
-    ["flower", flowerGeometry, 2200],
-    ["fern", fernGeometry, 1300],
+    ["shrub", shrubGeometry, 900],
+    ["stone", stoneGeometry, 460],
+    ["pebble", pebbleGeometry, 3600],
+    ["flower", flowerGeometry, 2800],
+    ["fern", fernGeometry, 1900],
   ];
   const details: DetailMesh[] = specs.map(([kind, geometry, count]) => {
     const mesh = new THREE.InstancedMesh(geometry, makeMaterial(), count);
@@ -75,7 +75,7 @@ export function createEnvironmentDetails() {
     const angle = random(seed * 19 + 5) * Math.PI * 2;
     const dx = Math.cos(angle), dz = Math.sin(angle);
     const edge = Math.max(hx / Math.max(Math.abs(dx), 0.001), hz / Math.max(Math.abs(dz), 0.001));
-    const reach = 3.2 + Math.sqrt(random(seed * 23 + 9)) * 68;
+    const reach = 4 + Math.sqrt(random(seed * 23 + 9)) * 82;
     return new THREE.Vector2(dx * (edge + reach), dz * (edge + reach));
   };
 
@@ -97,11 +97,11 @@ export function createEnvironmentDetails() {
     for (const { mesh, kind } of details) {
       for (let i = 0; i < mesh.count; i++) {
         const config = ({
-          shrub: { offset: 101, cluster: 20, radius: 3.8 },
-          stone: { offset: 203, cluster: 8, radius: 2.8 },
-          pebble: { offset: 307, cluster: 13, radius: 2.2 },
-          flower: { offset: 409, cluster: 22, radius: 4.6 },
-          fern: { offset: 503, cluster: 13, radius: 3.2 },
+          shrub: { offset: 101, cluster: 10, radius: 5.8 },
+          stone: { offset: 203, cluster: 8, radius: 3.8 },
+          pebble: { offset: 307, cluster: 13, radius: 3.2 },
+          flower: { offset: 409, cluster: 16, radius: 5.8 },
+          fern: { offset: 503, cluster: 13, radius: 4.4 },
         } as const)[kind];
         const point = clusteredPoint(i, config.offset, config.cluster, config.radius, hx, hz);
         const x = point.x, z = point.y;
