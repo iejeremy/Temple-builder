@@ -16,10 +16,10 @@ export function createEnvironmentLandscape(){
   const contactMap=contactShadowTexture();
   const contactMaterial=new THREE.MeshBasicMaterial({color:0x27281d,map:contactMap,transparent:true,opacity:.28,depthWrite:false});
   const contactGeometry=new THREE.PlaneGeometry(1,1);contactGeometry.rotateX(-Math.PI/2);
-  const treeContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,54),rockContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,64);
+  const treeContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,90),rockContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,64);
   treeContacts.name="tree-contact-shadows";rockContacts.name="rock-contact-shadows";root.add(treeContacts,rockContacts);
   const woodland=new THREE.Group();woodland.name="environment-trees";root.add(woodland);
-  for(let i=0;i<54;i++){
+  for(let i=0;i<90;i++){
     const tree=addSceneryTree(new THREE.Group(),(["broadleaf","broadleaf","pine","cypress"] as const)[i%4],i*101+1);
     tree.rotation.y=random(i+91)*Math.PI*2;tree.scale.setScalar(.74+random(i+51)*.6);woodland.add(tree);
   }
@@ -27,7 +27,7 @@ export function createEnvironmentLandscape(){
   const rocks=new THREE.InstancedMesh(shadeBoulderSurface(new THREE.IcosahedronGeometry(1,1)),stoneMaterial,64);rocks.name="environment-boulders";rocks.castShadow=true;rocks.receiveShadow=true;root.add(rocks);
   const blade=new THREE.BufferGeometry();blade.setAttribute("position",new THREE.Float32BufferAttribute([-.035,0,0,.035,0,0,.075,.45,.025],3));blade.computeVertexNormals();
   shadeGrassSurface(blade);
-  const grass=new THREE.InstancedMesh(blade,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide,vertexColors:true}),5600);grass.name="environment-grass";grass.receiveShadow=true;root.add(grass);
+  const grass=new THREE.InstancedMesh(blade,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide,vertexColors:true}),12000);grass.name="environment-grass";grass.receiveShadow=true;root.add(grass);
   const hillSource=new THREE.Group();addNaturalScenery(hillSource,{id:"environment-hill",kind:"hill",x:0,z:0,scale:1,rotation:0});
   const hillMesh=hillSource.children[0] as THREE.Mesh;
   const hills=new THREE.InstancedMesh(hillMesh.geometry,hillMesh.material,8);hills.name="environment-near-hills";hills.receiveShadow=true;root.add(hills);
@@ -111,7 +111,7 @@ export function createEnvironmentLandscape(){
       }
       return p;
     };
-    const groves=Array.from({length:9},(_,i)=>point(i+400,10,52));
+    const groves=Array.from({length:15},(_,i)=>point(i+400,12,76));
     const occupied:THREE.Vector3[]=[];
     woodland.children.forEach((tree,i)=>{
       // Six differently sized trees per loose grove, with air between crowns.
@@ -142,22 +142,22 @@ export function createEnvironmentLandscape(){
       dummy.position.set(p.x,.019,p.z);dummy.rotation.set(0,random(i+6)*6.28,0);dummy.scale.set(scale*2,1,scale*1.6);dummy.updateMatrix();rockContacts.setMatrixAt(i,dummy.matrix);
     }
     // Generate patch centers once; individual blades reuse their local habitat.
-    const patches=Array.from({length:140},(_,cluster)=>{
-      let p=point(cluster+210,2,54);
-      if(cluster<70){
-        const c=courses[cluster%2],t=(Math.floor(cluster/2)+.2+random(cluster+840)*.6)/35;
+    const patches=Array.from({length:180},(_,cluster)=>{
+      let p=point(cluster+210,2,76);
+      if(cluster<90){
+        const c=courses[cluster%2],t=(Math.floor(cluster/2)+.2+random(cluster+840)*.6)/45;
         p=c.curve.getPoint(t);const d=c.curve.getTangent(t);
         p.add(new THREE.Vector3(d.z,0,-d.x).multiplyScalar((Math.floor(cluster/2)%2?1:-1)*(c.width*.5+1+random(cluster+850)*1.6)));
       }
       return p;
     });
-    for(let i=0;i<5600;i++){
+    for(let i=0;i<12000;i++){
       // Half the patches follow banks; the rest leave dry, open soil between groves.
-      const cluster=Math.floor(i/40),p=patches[cluster].clone(),a=random(i+12)*6.28,patchRadius=1.5+random(cluster+901)*2.2;
+      const cluster=Math.floor(i/67),p=patches[cluster].clone(),a=random(i+12)*6.28,patchRadius=3.8+random(cluster+901)*3.6;
       const r=Math.sqrt(random(i+15))*patchRadius;
       p.x+=Math.cos(a)*r;p.z+=Math.sin(a)*r;
       const distance=bankDistance(p),moisture=THREE.MathUtils.clamp(1-distance/5,0,1);
-      const hidden=(Math.abs(p.x)<hx+.45&&Math.abs(p.z)<hz+.45)||distance<.35||random(i+607)>.96-r/patchRadius*.23;
+      const hidden=(Math.abs(p.x)<hx+.45&&Math.abs(p.z)<hz+.45)||distance<.35||random(i+607)>.992-r/patchRadius*.05;
       dummy.position.copy(p);dummy.position.y=.015;dummy.rotation.set(0,random(i+8)*6.28,0);
       const height=.38+random(i+18)*(.65+moisture*.9);
       dummy.scale.set(hidden?0:.65+random(i+71)*.55,hidden?0:height,hidden?0:1);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);
