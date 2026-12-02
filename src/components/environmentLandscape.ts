@@ -25,7 +25,16 @@ export function createEnvironmentLandscape(){
   }
   const stoneMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,vertexColors:true});
   const rocks=new THREE.InstancedMesh(shadeBoulderSurface(new THREE.IcosahedronGeometry(1,1)),stoneMaterial,64);rocks.name="environment-boulders";rocks.castShadow=true;rocks.receiveShadow=true;root.add(rocks);
-  const blade=new THREE.BufferGeometry();blade.setAttribute("position",new THREE.Float32BufferAttribute([-.035,0,0,.035,0,0,.075,.45,.025],3));blade.computeVertexNormals();
+  const blade=new THREE.BufferGeometry();
+  // Each instance is a small three-blade tuft, not a single thin needle.
+  // Crossed leaves stay readable from oblique mobile camera angles at no extra draw calls.
+  const bladeVertices:number[]=[];
+  for(const angle of [0,Math.PI/3,Math.PI*2/3]){
+    const sideX=Math.cos(angle)*.052,sideZ=Math.sin(angle)*.052;
+    const tipX=Math.sin(angle)*.12,tipZ=Math.cos(angle)*.12;
+    bladeVertices.push(-sideX,0,-sideZ,sideX,0,sideZ,tipX,.62,tipZ);
+  }
+  blade.setAttribute("position",new THREE.Float32BufferAttribute(bladeVertices,3));blade.computeVertexNormals();
   shadeGrassSurface(blade);
   const grass=new THREE.InstancedMesh(blade,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide,vertexColors:true}),12000);grass.name="environment-grass";grass.receiveShadow=true;root.add(grass);
   const hillSource=new THREE.Group();addNaturalScenery(hillSource,{id:"environment-hill",kind:"hill",x:0,z:0,scale:1,rotation:0});
