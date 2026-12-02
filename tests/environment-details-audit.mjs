@@ -18,11 +18,11 @@ const { createEnvironmentDetails } = module.exports;
 test("natural understory includes shrubs, stones, pebbles, flowers and ferns", () => {
   const details = createEnvironmentDetails();
   const expected = {
-    "environment-shrubs": 300,
-    "environment-stones": 260,
-    "environment-pebbles": 1500,
-    "environment-flowers": 1800,
-    "environment-ferns": 900,
+    "environment-shrubs": 520,
+    "environment-stones": 320,
+    "environment-pebbles": 2600,
+    "environment-flowers": 2200,
+    "environment-ferns": 1300,
   };
   for (const [name, count] of Object.entries(expected)) {
     const mesh = details.root.getObjectByName(name);
