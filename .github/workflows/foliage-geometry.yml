@@ -12,6 +12,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Full landscape coverage, understory, foliage, type and production-build gate.
 jobs:
   foliage:
     runs-on: ubuntu-latest
