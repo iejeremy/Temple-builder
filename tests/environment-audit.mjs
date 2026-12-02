@@ -19,7 +19,7 @@ for(const style of ['broadleaf','pine','cypress'])test(style+' tree preserves hu
 test('automatic scenery respects translated site clearing and leaves camera/editable bounds separate',()=>{
  const e=createEnvironmentLandscape(),bounds=new THREE.Box3(new THREE.Vector3(20,0,-12),new THREE.Vector3(36,9,0));e.setBounds(bounds);e.root.updateMatrixWorld(true);
  assert.deepEqual(e.root.position.toArray(),[28,0,-6]);const clearing=e.root.userData.clearing;
- const woodland=e.root.getObjectByName('environment-trees');assert.equal(woodland.children.length,90);
+ const woodland=e.root.getObjectByName('environment-trees');assert.equal(woodland.children.length,126);
  const localClear=new THREE.Box3(new THREE.Vector3(-clearing.hx,0,-clearing.hz),new THREE.Vector3(clearing.hx,20,clearing.hz));
  for(const tree of woodland.children){if(!tree.visible)continue;const world=new THREE.Box3().setFromObject(tree);world.translate(e.root.position.clone().negate());assert.equal(localClear.intersectsBox(world),false);}
  for(const name of ['environment-river','environment-creek','environment-near-hills']){
@@ -27,7 +27,7 @@ test('automatic scenery respects translated site clearing and leaves camera/edit
   if(mesh.isInstancedMesh){const matrix=new THREE.Matrix4();for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,matrix);mesh.geometry.computeBoundingBox();assert.equal(localClear.intersectsBox(mesh.geometry.boundingBox.clone().applyMatrix4(matrix)),false);}}
   else{mesh.geometry.computeBoundingBox();assert.equal(localClear.intersectsBox(mesh.geometry.boundingBox),false);const normal=mesh.geometry.getAttribute('normal');for(let i=0;i<normal.count;i++)assert.ok(normal.getY(i)>.99);}
  }
- assert.equal(e.root.getObjectByName('environment-grass').count,24000);assert.ok(e.root.getObjectByName('environment-boulders').count>=60);
+ assert.equal(e.root.getObjectByName('environment-grass').count,42000);assert.ok(e.root.getObjectByName('environment-boulders').count>=60);
  // Same extents reuse the geometry and only move the background with the site.
  const river=e.root.getObjectByName('environment-river'),geometry=river.geometry;e.setBounds(bounds.clone().translate(new THREE.Vector3(5,0,3)));assert.equal(river.geometry,geometry);
 });
@@ -51,15 +51,15 @@ test('groves, buried rocks and bank grasses preserve open building space and ins
    assert.ok(box.min.y<-.02&&box.max.y>.07,'Boulders are partly buried with exposed tops');
    assert.equal(clearing.intersectsBox(box),false,'Rock footprints must stay outside the building area');
   }
-  const grass=e.root.getObjectByName('environment-grass');assert.equal(grass.count,24000);assert.equal(grass.geometry.getAttribute('position').count,9,'Each instance must render as a three-blade tuft');grass.geometry.computeBoundingBox();
+  const grass=e.root.getObjectByName('environment-grass');assert.equal(grass.count,42000);assert.equal(grass.geometry.getAttribute('position').count,9,'Each instance must render as a three-blade tuft');grass.geometry.computeBoundingBox();
   const occupiedCells=new Set(),grassQuadrants=new Set();let visibleTufts=0;
   for(let i=0;i<grass.count;i++){
    grass.getMatrixAt(i,matrix);if(Math.abs(matrix.determinant())<1e-10)continue;
    const x=matrix.elements[12],z=matrix.elements[14];visibleTufts++;
    grassQuadrants.add(`${x<0?'W':'E'}${z<0?'N':'S'}`);
-   occupiedCells.add(`${Math.floor((x+90)/22.5)},${Math.floor((z+90)/22.5)}`);
+   occupiedCells.add(`${Math.floor((x+150)/37.5)},${Math.floor((z+150)/37.5)}`);
   }
-  assert.ok(visibleTufts>20000,`Ground cover must remain dense across the complete terrain (${visibleTufts} visible tufts)`);
+  assert.ok(visibleTufts>35000,`Ground cover must remain dense across the complete terrain (${visibleTufts} visible tufts)`);
   assert.equal(grassQuadrants.size,4,'Grass must cover all four landscape directions');
   assert.ok(occupiedCells.size>35,'Grass must not be restricted to isolated patches');
   const courses=['environment-river','environment-creek'].map(name=>{
