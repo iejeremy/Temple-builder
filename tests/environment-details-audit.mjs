@@ -18,12 +18,14 @@ const { createEnvironmentDetails } = module.exports;
 test("natural understory includes shrubs, stones, pebbles, flowers and ferns", () => {
   const details = createEnvironmentDetails();
   const expected = {
-    "environment-shrubs": 1200,
     "environment-stones": 260,
     "environment-pebbles": 1500,
     "environment-flowers": 1800,
     "environment-ferns": 900,
   };
+  const shrubs = details.root.children.filter(mesh => mesh.name.startsWith("environment-shrubs-"));
+  assert.equal(shrubs.reduce((sum, mesh) => sum + mesh.count, 0), 1200);
+  assert.equal(shrubs.length, 4);
   for (const [name, count] of Object.entries(expected)) {
     const mesh = details.root.getObjectByName(name);
     assert.ok(mesh?.isInstancedMesh, name);
@@ -39,7 +41,7 @@ test("all details stay outside the editable clearing and are deterministic", () 
   const b = createEnvironmentDetails();
   a.setBounds(bounds);
   b.setBounds(bounds);
-  for (const name of ["environment-shrubs", "environment-stones", "environment-pebbles", "environment-flowers", "environment-ferns"]) {
+  for (const name of ["environment-shrubs-1", "environment-shrubs-2", "environment-shrubs-3", "environment-shrubs-4", "environment-stones", "environment-pebbles", "environment-flowers", "environment-ferns"]) {
     const first = a.root.getObjectByName(name);
     const second = b.root.getObjectByName(name);
     assert.deepEqual(first.instanceMatrix.array, second.instanceMatrix.array);
@@ -66,12 +68,11 @@ test("biome changes recolor the understory and keep coastal details on land", ()
   const details = createEnvironmentDetails();
   const bounds = new THREE.Box3(new THREE.Vector3(-12, 0, -8), new THREE.Vector3(12, 10, 8));
   details.setBounds(bounds);
-  const shrub = details.root.getObjectByName("environment-shrubs");
-  const gardenColor = Array.from(shrub.instanceColor.array);
+  const shrubs = details.root.children.filter(mesh => mesh.name.startsWith("environment-shrubs-"));
+  const gardenColors = shrubs.map(shrub => Array.from(shrub.instanceColor.array));
   for (const theme of ["desert", "twilight", "autumn", "alpine", "coast", "garden"]) {
     details.setTheme(theme);
-    assert.equal(shrub.count, 300);
-    assert.ok(shrub.instanceMatrix.array.every(Number.isFinite));
+    assert.ok(shrubs.every(shrub => shrub.count === 300 && shrub.instanceMatrix.array.every(Number.isFinite)));
   }
   details.setTheme("coast");
   const shore = 10 + 7;
@@ -85,6 +86,6 @@ test("biome changes recolor the understory and keep coastal details on land", ()
     }
   }
   details.setTheme("garden");
-  assert.deepEqual(Array.from(shrub.instanceColor.array), gardenColor);
+  shrubs.forEach((shrub, i) => assert.deepEqual(Array.from(shrub.instanceColor.array), gardenColors[i]));
   details.dispose();
 });
