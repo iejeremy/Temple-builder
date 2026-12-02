@@ -51,7 +51,7 @@ test('groves, buried rocks and bank grasses preserve open building space and ins
    assert.ok(box.min.y<-.02&&box.max.y>.07,'Boulders are partly buried with exposed tops');
    assert.equal(clearing.intersectsBox(box),false,'Rock footprints must stay outside the building area');
   }
-  const grass=e.root.getObjectByName('environment-grass');assert.equal(grass.count,24000);grass.geometry.computeBoundingBox();
+  const grass=e.root.getObjectByName('environment-grass');assert.equal(grass.count,24000);assert.equal(grass.geometry.getAttribute('position').count,9,'Each instance must render as a three-blade tuft');grass.geometry.computeBoundingBox();
   const occupiedCells=new Set(),grassQuadrants=new Set();let visibleTufts=0;
   for(let i=0;i<grass.count;i++){
    grass.getMatrixAt(i,matrix);if(Math.abs(matrix.determinant())<1e-10)continue;
