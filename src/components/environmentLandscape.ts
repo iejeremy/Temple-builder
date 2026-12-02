@@ -5,20 +5,22 @@ import { addNaturalScenery } from "./naturalScenery";
 import { contactShadowTexture } from "./naturalLighting";
 import { waterGeometry, bankGeometry, createWaterMaterials, rippleGeometry } from "./sceneryWater";
 import { shadeBoulderSurface, shadeGrassSurface } from "./scenerySurfaces";
+import { createEnvironmentDetails } from "./environmentDetails";
 
 const random=(n:number)=>{const x=Math.sin(n*127.1+41.7)*43758.5453;return x-Math.floor(x);};
 type Course={curve:THREE.CatmullRomCurve3;width:number;bank:THREE.Mesh;water:THREE.Mesh};
 /** Decorative environment only: never participates in selection, saving or camera fitting. */
 export function createEnvironmentLandscape(){
   const root=new THREE.Group();root.name="environment-landscape";
+  const naturalDetails=createEnvironmentDetails();root.add(naturalDetails.root);
   const contactMap=contactShadowTexture();
   const contactMaterial=new THREE.MeshBasicMaterial({color:0x27281d,map:contactMap,transparent:true,opacity:.28,depthWrite:false});
   const contactGeometry=new THREE.PlaneGeometry(1,1);contactGeometry.rotateX(-Math.PI/2);
-  const treeContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,54),rockContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,64);
+  const treeContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,144),rockContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,64);
   treeContacts.name="tree-contact-shadows";rockContacts.name="rock-contact-shadows";root.add(treeContacts,rockContacts);
   const woodland=new THREE.Group();woodland.name="environment-trees";root.add(woodland);
-  for(let i=0;i<54;i++){
-    const tree=addSceneryTree(new THREE.Group(),(["broadleaf","broadleaf","pine","cypress"] as const)[i%4],i*101+1);
+  for(let i=0;i<144;i++){
+    const tree=addSceneryTree(new THREE.Group(),(["broadleaf","broadleaf","pine","cypress","pine","broadleaf"] as const)[i%6],i*101+1);
     tree.rotation.y=random(i+91)*Math.PI*2;tree.scale.setScalar(.74+random(i+51)*.6);woodland.add(tree);
   }
   const stoneMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,vertexColors:true});
@@ -64,9 +66,15 @@ export function createEnvironmentLandscape(){
     root.position.set(center.x,0,center.z);
     const key=`${hx.toFixed(2)},${hz.toFixed(2)}`;if(key===lastLayout)return;lastLayout=key;
     root.userData.clearing={hx,hz};
+    naturalDetails.setBounds(bounds);
     const point=(i:number,clearance:number,spread:number)=>{
-      const side=i%4,along=random(i*13+7)*2-1,out=clearance+random(i*13+9)*spread;
-      return new THREE.Vector3(side<2?(side===0?-1:1)*(hx+out):along*(hx+spread),0,side<2?along*(hz+spread):(side===2?-1:1)*(hz+out));
+      // Scatter around the complete site in a radial habitat, not four narrow
+      // rectangular strips. The ray starts beyond the editable rectangle, then
+      // extends well into the visible landscape to avoid a hard square edge.
+      const angle=random(i*13+7)*Math.PI*2,dx=Math.cos(angle),dz=Math.sin(angle);
+      const edge=Math.max(hx/Math.max(Math.abs(dx),.001),hz/Math.max(Math.abs(dz),.001));
+      const distance=edge+clearance+Math.sqrt(random(i*13+9))*spread;
+      return new THREE.Vector3(dx*distance,0,dz*distance);
     };
     const junction=new THREE.Vector3(-hx-5,0,hz+3.5);
     courses[0].curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-hx-8,0,-58),new THREE.Vector3(-hx-5,0,-28),new THREE.Vector3(-hx-6,0,-8),junction,new THREE.Vector3(-hx-9,0,hz+28),new THREE.Vector3(-hx-7,0,hz+54)]);
@@ -103,13 +111,13 @@ export function createEnvironmentLandscape(){
       }
       return p;
     };
-    const groves=Array.from({length:9},(_,i)=>point(i+400,7,19));
+    const groves=Array.from({length:24},(_,i)=>point(i+400,10,76));
     const occupied:THREE.Vector3[]=[];
     woodland.children.forEach((tree,i)=>{
       // Six differently sized trees per loose grove, with air between crowns.
       const grove=groves[Math.floor(i/6)],scale=.66+random(i+51)*.7;
       let p=grove.clone(),placed=false;
-      for(let attempt=0;attempt<24;attempt++){
+      for(let attempt=0;attempt<36;attempt++){
         const angle=random(i*31+attempt*13+12)*Math.PI*2,r=Math.sqrt(random(i*23+attempt*17+15))*(3.8+attempt*.2);
         p=outsideClearing(new THREE.Vector3(grove.x+Math.cos(angle)*r,0,grove.z+Math.sin(angle)*r),2.5);
         if(bankDistance(p)>2.2&&occupied.every(q=>q.distanceToSquared(p)>4)){placed=true;break;}
@@ -120,7 +128,7 @@ export function createEnvironmentLandscape(){
     const rockPositions:THREE.Vector3[]=[];
     for(let i=0;i<64;i++){
       const cluster=Math.floor((i-32)/4),scale=.22+Math.pow(random(i+19),1.4)*1.02;
-      let p=point(cluster+72,3,16);
+      let p=point(cluster+72,5,46);
       if(i<32){
         const c=courses[i%2],t=(Math.floor(i/4)+.18+random(i+401)*.6)/8;p=c.curve.getPoint(t);const tangent=c.curve.getTangent(t);
         p.add(new THREE.Vector3(tangent.z,0,-tangent.x).multiplyScalar((Math.floor(i/2)%2?1:-1)*(c.width*.5+.5+scale*.7)));
@@ -135,7 +143,7 @@ export function createEnvironmentLandscape(){
     }
     // Generate patch centers once; individual blades reuse their local habitat.
     const patches=Array.from({length:80},(_,cluster)=>{
-      let p=point(cluster+210,1.5,17);
+      let p=point(cluster+210,2,54);
       if(cluster<40){
         const c=courses[cluster%2],t=(Math.floor(cluster/2)+.2+random(cluster+840)*.6)/20;
         p=c.curve.getPoint(t);const d=c.curve.getTangent(t);
@@ -157,7 +165,7 @@ export function createEnvironmentLandscape(){
     }
     for(let i=0;i<8;i++){
       const sx=1.8+random(i)*1.1,sz=1.6+random(i+9),radius=4*Math.max(sx,sz);
-      let p=point(i+302,16,16);
+      let p=point(i+302,22,50);
       // Keep the flat watercourses and grounded grove/rock assets uncovered.
       for(let attempt=0;attempt<24;attempt++){
         p=point(i+302+attempt*8,16+attempt*2,16);
@@ -175,11 +183,15 @@ export function createEnvironmentLandscape(){
   applyTheme=()=>{
     const theme=currentTheme,preset=sceneryPresets[theme],coastal=theme==="coast",shore=(root.userData.clearing?.hz||7)+7;
     root.userData.theme=theme;
-    woodland.visible=preset.forest!=="none";treeContacts.visible=woodland.visible;grass.visible=theme!=="desert";
+    naturalDetails.setTheme(theme);
+    woodland.visible=preset.forest!=="none";treeContacts.visible=woodland.visible;grass.visible=true;
+    const grassPalettes:Record<LandscapeTheme,number[]>={jungle:[0x245b32,0x34743b,0x4b8540,0x1c4c2e],forest:[0x355e35,0x4b713b,0x678248,0x294e32],garden:[0x496d37,0x638044,0x7b8b4b],desert:[0xa18a51,0xb39a60,0x887849,0xc0a36a],twilight:[0x3c5848,0x52684d,0x6a7753],autumn:[0x8c713c,0xa58a45,0x6f713c,0xb4773b],alpine:[0x57734e,0x77916a,0x91a17b],coast:[0x8a8d5b,0xa7a06b,0x687b50]};
+    for(let i=0;i<grass.count;i++){color.setHex(grassPalettes[theme][i%grassPalettes[theme].length]);grass.setColorAt(i,color);}
+    if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
     // Change background species only. Every tree retains its established position,
     // scale and hundreds of small leaves, with the same two meshes per tree.
     woodland.children.slice().forEach((old,i)=>{
-      const style=preset.forest==="pine"?(i%5?"pine":"cypress"):preset.forest==="cypress"?"cypress":(["broadleaf","broadleaf","pine","cypress"] as const)[i%4];
+      const style=preset.forest==="jungle"?(["palm","broadleaf","broadleaf","palm","broadleaf","cypress"] as const)[i%6]:preset.forest==="desert"?(["acacia","acacia","acacia","cypress"] as const)[i%4]:preset.forest==="forest"?(["broadleaf","broadleaf","pine","cypress","broadleaf","pine"] as const)[i%6]:preset.forest==="pine"?(i%5?"pine":"cypress"):preset.forest==="cypress"?"cypress":(["broadleaf","broadleaf","pine","cypress"] as const)[i%4];
       let tree=old;
       if(old.userData.treeStyle!==style){
         tree=addSceneryTree(new THREE.Group(),style,i*101+1);tree.position.copy(old.position);tree.rotation.copy(old.rotation);tree.scale.copy(old.scale);tree.userData.layoutVisible=old.userData.layoutVisible;
@@ -189,8 +201,8 @@ export function createEnvironmentLandscape(){
       tree.visible=tree.userData.layoutVisible!==false&&(!coastal||tree.position.z+2.5<shore);
       const leaves=tree.children[1] as THREE.InstancedMesh;
       if(!leaves.userData.originalColors)leaves.userData.originalColors=new Float32Array(leaves.instanceColor!.array);
-      if(theme==="autumn"&&style==="broadleaf"){
-        const palette=[0xb65c2e,0xc58c35,0x934425,0xd1a545,0xa86c32,0x8b793f];
+      if((theme==="autumn"||theme==="jungle"||theme==="forest")&&style!=="pine"){
+        const palette=theme==="autumn"?[0xb65c2e,0xc58c35,0x934425,0xd1a545,0xa86c32,0x8b793f]:theme==="jungle"?[0x174f30,0x23683a,0x2f7b42,0x3e8748,0x145b3b,0x5b9148]:[0x254f2e,0x35683a,0x456f3d,0x547b45,0x2b5a37,0x6a8448];
         for(let n=0;n<leaves.count;n++){color.setHex(palette[(n+i)%palette.length]);leaves.setColorAt(n,color);}
       }else leaves.instanceColor!.array.set(leaves.userData.originalColors);
       leaves.instanceColor!.needsUpdate=true;
@@ -209,12 +221,12 @@ export function createEnvironmentLandscape(){
     }
     for(const c of courses){c.bank.visible=theme!=="desert"&&!coastal;c.water.visible=c.bank.visible;}ripples.visible=theme!=="desert"&&!coastal;
     ocean.visible=beach.visible=coastal;ocean.position.set(0,.062,shore+1024);beach.position.set(0,.025,shore);
-    waterMaterial.color.setHex(theme==="twilight"?0xc5d0de:theme==="alpine"?0xb9dce4:0xffffff);
+    waterMaterial.color.setHex(theme==="twilight"?0xc5d0de:theme==="alpine"?0xb9dce4:theme==="jungle"?0x9acfc0:0xffffff);
     const target=sceneryPresets[theme].ground.grass,base=sceneryPresets.garden.ground.grass;
     const baseColor=new THREE.Color().setRGB(base[0]/255,base[1]/255,base[2]/255,THREE.SRGBColorSpace);
     color.setRGB(target[0]/255,target[1]/255,target[2]/255,THREE.SRGBColorSpace);
     (hills.material as THREE.MeshStandardMaterial).color.setRGB(color.r/baseColor.r,color.g/baseColor.g,color.b/baseColor.b);
   };
   const setTheme=(theme:LandscapeTheme)=>{currentTheme=theme;applyTheme();};
-  setBounds(new THREE.Box3());return {root,setBounds,setTheme,dispose(){contactMap.dispose();}};
+  setBounds(new THREE.Box3());return {root,setBounds,setTheme,dispose(){contactMap.dispose();naturalDetails.dispose();}};
 }
