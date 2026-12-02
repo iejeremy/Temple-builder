@@ -19,7 +19,7 @@ test('scenery cycles restore the exact garden layout and fine-leaf colors withou
  const originalColors=trees.children.map(t=>Array.from(t.children[1].instanceColor.array));
  const originalBuffers=['environment-grass','environment-boulders','environment-near-hills'].map(name=>Array.from(env.root.getObjectByName(name).instanceMatrix.array));
  for(let cycle=0;cycle<2;cycle++)for(const id of sceneryThemes){
-  env.setTheme(id);assert.equal(trees.children.length,90);
+  env.setTheme(id);assert.equal(trees.children.length,126);
   trees.children.forEach((tree,i)=>{assert.deepEqual({p:tree.position.toArray(),s:tree.scale.toArray(),r:tree.rotation.toArray()},transforms[i]);assert.ok(tree.children[1].count>=300);});
  }
  env.setTheme('garden');
