@@ -193,7 +193,7 @@ export function createEnvironmentLandscape(){
     // Change background species only. Every tree retains its established position,
     // scale and hundreds of small leaves, with the same two meshes per tree.
     woodland.children.slice().forEach((old,i)=>{
-      const style=preset.forest==="pine"?(i%5?"pine":"cypress"):preset.forest==="cypress"?"cypress":(["broadleaf","broadleaf","pine","cypress"] as const)[i%4];
+      const style=preset.forest==="pine"?(i%5?"pine":"cypress"):preset.forest==="cypress"?"cypress":preset.forest==="acacia"?"acacia":preset.forest==="jungle"?(["palm","palm","broadleaf","palm","cypress"] as const)[i%5]:(["broadleaf","broadleaf","pine","cypress"] as const)[i%4];
       let tree=old;
       if(old.userData.treeStyle!==style){
         tree=addSceneryTree(new THREE.Group(),style,i*101+1);tree.position.copy(old.position);tree.rotation.copy(old.rotation);tree.scale.copy(old.scale);tree.userData.layoutVisible=old.userData.layoutVisible;
