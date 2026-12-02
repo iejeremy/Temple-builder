@@ -19,6 +19,8 @@ export function createEnvironmentDetails() {
   root.name = "environment-natural-details";
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
+  let currentTheme: LandscapeTheme = "garden";
+  let lastBounds = new THREE.Box3();
 
   const makeMaterial = () =>
     new THREE.MeshStandardMaterial({
@@ -79,6 +81,7 @@ export function createEnvironmentDetails() {
   };
 
   const setBounds = (bounds: THREE.Box3) => {
+    lastBounds = bounds.clone();
     const size = bounds.isEmpty() ? new THREE.Vector3(10, 0, 10) : bounds.getSize(new THREE.Vector3());
     const hx = Math.max(5, size.x / 2) + 2;
     const hz = Math.max(5, size.z / 2) + 2;
@@ -91,8 +94,9 @@ export function createEnvironmentDetails() {
         const reach = 3.2 + random(i * 23 + 9) * 28;
         const x = side < 2 ? (side === 0 ? -1 : 1) * (hx + reach) : along;
         const z = side < 2 ? along : (side === 2 ? -1 : 1) * (hz + reach);
-        const coastalSea = kind !== "stone" && kind !== "pebble" && z > shore - 1;
-        const hidden = coastalSea || (Math.abs(x) < hx + 2.8 && Math.abs(z) < hz + 2.8);
+        const coastalSea = currentTheme === "coast" && z > shore - 1;
+        const flowerGap = kind === "flower" && random(i + 401) > 0.42;
+        const hidden = coastalSea || flowerGap || (Math.abs(x) < hx + 2.8 && Math.abs(z) < hz + 2.8);
         const scale = kind === "shrub"
           ? 0.55 + random(i + 51) * 0.9
           : kind === "stone"
@@ -120,6 +124,8 @@ export function createEnvironmentDetails() {
   };
 
   const setTheme = (theme: LandscapeTheme) => {
+    currentTheme = theme;
+    setBounds(lastBounds);
     const colors = palette[theme];
     for (const { mesh, kind } of details) {
       const shades = colors[kind];
@@ -134,14 +140,6 @@ export function createEnvironmentDetails() {
       mesh.visible = visibility;
       for (let i = 0; i < mesh.count; i++) {
         color.setHex(shades[i % shades.length]);
-        if (kind === "flower") {
-          // Keep flowers sparse and clustered rather than forming a uniform carpet.
-          const sparse = random(i + 401) > (desert ? 0.16 : alpine ? 0.3 : coastal ? 0.24 : 0.42);
-          const matrix = new THREE.Matrix4();
-          mesh.getMatrixAt(i, matrix);
-          if (!sparse) matrix.makeScale(0, 0, 0);
-          mesh.setMatrixAt(i, matrix);
-        }
         if (kind === "shrub" && autumn) color.offsetHSL(0.015, 0.08, -0.02);
         if (kind === "stone" && (alpine || coastal)) color.offsetHSL(0, -0.08, 0.08);
         if (kind === "shrub" && desert) color.offsetHSL(-0.02, -0.12, 0.02);
