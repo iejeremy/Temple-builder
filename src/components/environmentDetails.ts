@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { LandscapeTheme } from "./sceneryPresets";
+import { ecologyVisible } from "./biomeEcology";
 
 const random = (n: number) => {
   const x = Math.sin(n * 127.1 + 41.7) * 43758.5453;
@@ -107,7 +108,8 @@ export function createEnvironmentDetails() {
         const x = point.x, z = point.y;
         const coastalSea = currentTheme === "coast" && z > shore - 1;
         const flowerGap = kind === "flower" && random(i + 401) > 0.46;
-        const hidden = coastalSea || flowerGap || (Math.abs(x) < hx + 2.8 && Math.abs(z) < hz + 2.8);
+        const ecologyKind = kind === "shrub" ? "shrubs" : kind === "stone" ? "stones" : kind === "pebble" ? "pebbles" : kind === "flower" ? "flowers" : "ferns";
+        const hidden = coastalSea || flowerGap || !ecologyVisible(currentTheme, ecologyKind, i) || (Math.abs(x) < hx + 2.8 && Math.abs(z) < hz + 2.8);
         const scale = kind === "shrub" ? 0.72 + random(i + 51) * 1.05
           : kind === "stone" ? 0.2 + random(i + 71) * 0.78
           : kind === "pebble" ? 0.045 + random(i + 81) * 0.15
