@@ -70,7 +70,7 @@ test("biome changes recolor the understory and keep coastal details on land", ()
   const gardenColor = Array.from(shrub.instanceColor.array);
   for (const theme of ["desert", "twilight", "autumn", "alpine", "coast", "garden"]) {
     details.setTheme(theme);
-    assert.equal(shrub.count, 300);
+    assert.equal(shrub.count, 520);
     assert.ok(shrub.instanceMatrix.array.every(Number.isFinite));
   }
   details.setTheme("coast");
