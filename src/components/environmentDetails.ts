@@ -40,6 +40,11 @@ export function createEnvironmentDetails() {
   }
   shrubGeometry.computeVertexNormals();
 
+  const shrubRoundGeometry = new THREE.SphereGeometry(1, 8, 6);
+  const shrubLowGeometry = new THREE.DodecahedronGeometry(1, 1);
+  shrubLowGeometry.scale(1.25, 0.72, 1.05);
+  const shrubTallGeometry = new THREE.IcosahedronGeometry(1, 1);
+  shrubTallGeometry.scale(0.82, 1.28, 0.82);
   const stoneGeometry = new THREE.DodecahedronGeometry(1, 0);
   const pebbleGeometry = new THREE.IcosahedronGeometry(1, 0);
   const flowerGeometry = new THREE.OctahedronGeometry(0.075, 0);
@@ -54,7 +59,10 @@ export function createEnvironmentDetails() {
   fernGeometry.computeVertexNormals();
 
   const specs: Array<[DetailKind, THREE.BufferGeometry, number]> = [
-    ["shrub", shrubGeometry, 1200],
+    ["shrub", shrubGeometry, 400],
+    ["shrub", shrubRoundGeometry, 400],
+    ["shrub", shrubLowGeometry, 400],
+    ["shrub", shrubTallGeometry, 400],
     ["stone", stoneGeometry, 260],
     ["pebble", pebbleGeometry, 1500],
     ["flower", flowerGeometry, 1800],
@@ -89,10 +97,12 @@ export function createEnvironmentDetails() {
     const hz = Math.max(5, size.z / 2) + 2;
     const shore = hz + 7;
 
+    let meshIndex = 0;
     for (const { mesh, kind } of details) {
+      const variantOffset = meshIndex++ * 10007;
       for (let i = 0; i < mesh.count; i++) {
         const kindOffset = ({ shrub: 101, stone: 203, pebble: 307, flower: 409, fern: 503 } as const)[kind];
-        const seed = i + kindOffset;
+        const seed = i + kindOffset + variantOffset;
         // Place each species around the whole site and out through the visible
         // landscape. A radial distribution avoids the old square/strip boundary.
         const angle = random(seed * 19 + 5) * Math.PI * 2;
@@ -105,7 +115,7 @@ export function createEnvironmentDetails() {
         const flowerGap = kind === "flower" && random(i + 401) > 0.42;
         const hidden = coastalSea || flowerGap || (Math.abs(x) < hx + 2.8 && Math.abs(z) < hz + 2.8);
         const scale = kind === "shrub"
-          ? (currentTheme === "jungle" ? 0.62 + random(i + 51) * 1.45 : currentTheme === "forest" ? 0.52 + random(i + 51) * 1.3 : 0.42 + random(i + 51) * 1.18)
+          ? (currentTheme === "jungle" ? 0.72 + random(seed + 51) * 1.55 : currentTheme === "forest" ? 0.58 + random(seed + 51) * 1.35 : currentTheme === "desert" ? 0.3 + random(seed + 51) * 0.75 : 0.42 + random(seed + 51) * 1.18)
           : kind === "stone"
             ? 0.18 + random(i + 71) * 0.72
             : kind === "pebble"
@@ -116,9 +126,9 @@ export function createEnvironmentDetails() {
 
         dummy.position.set(x, kind === "stone" ? scale * 0.28 : kind === "pebble" ? scale * 0.35 : 0.025, z);
         dummy.rotation.set(
-          kind === "fern" ? -0.08 + random(i + 11) * 0.16 : kind === "shrub" ? (random(i + 29) - 0.5) * 0.28 : 0,
-          random(i + 17) * Math.PI * 2,
-          kind === "fern" ? -0.12 + random(i + 29) * 0.24 : kind === "shrub" ? (random(i + 37) - 0.5) * 0.28 : 0,
+          kind === "fern" ? -0.08 + random(seed + 11) * 0.16 : kind === "shrub" ? (random(seed + 29) - 0.5) * 0.28 : 0,
+          random(seed + 17) * Math.PI * 2,
+          kind === "fern" ? -0.12 + random(seed + 29) * 0.24 : kind === "shrub" ? (random(seed + 37) - 0.5) * 0.28 : 0,
         );
         const yScale = kind === "shrub" ? 0.55 : kind === "stone" ? 0.5 + random(i + 7) * 0.4 : 1;
         dummy.scale.set(hidden ? 0 : scale, hidden ? 0 : scale * yScale, hidden ? 0 : scale);
