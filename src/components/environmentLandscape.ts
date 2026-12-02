@@ -142,10 +142,10 @@ export function createEnvironmentLandscape(){
       dummy.position.set(p.x,.019,p.z);dummy.rotation.set(0,random(i+6)*6.28,0);dummy.scale.set(scale*2,1,scale*1.6);dummy.updateMatrix();rockContacts.setMatrixAt(i,dummy.matrix);
     }
     // Generate patch centers once; individual blades reuse their local habitat.
-    const patches=Array.from({length:80},(_,cluster)=>{
+    const patches=Array.from({length:140},(_,cluster)=>{
       let p=point(cluster+210,2,54);
-      if(cluster<40){
-        const c=courses[cluster%2],t=(Math.floor(cluster/2)+.2+random(cluster+840)*.6)/20;
+      if(cluster<70){
+        const c=courses[cluster%2],t=(Math.floor(cluster/2)+.2+random(cluster+840)*.6)/35;
         p=c.curve.getPoint(t);const d=c.curve.getTangent(t);
         p.add(new THREE.Vector3(d.z,0,-d.x).multiplyScalar((Math.floor(cluster/2)%2?1:-1)*(c.width*.5+1+random(cluster+850)*1.6)));
       }
@@ -153,7 +153,7 @@ export function createEnvironmentLandscape(){
     });
     for(let i=0;i<5600;i++){
       // Half the patches follow banks; the rest leave dry, open soil between groves.
-      const cluster=Math.floor(i/70),p=patches[cluster].clone(),a=random(i+12)*6.28,patchRadius=.8+random(cluster+901)*1.6;
+      const cluster=Math.floor(i/40),p=patches[cluster].clone(),a=random(i+12)*6.28,patchRadius=1.5+random(cluster+901)*2.2;
       const r=Math.sqrt(random(i+15))*patchRadius;
       p.x+=Math.cos(a)*r;p.z+=Math.sin(a)*r;
       const distance=bankDistance(p),moisture=THREE.MathUtils.clamp(1-distance/5,0,1);
