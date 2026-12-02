@@ -91,11 +91,14 @@ export function createEnvironmentDetails() {
       for (let i = 0; i < mesh.count; i++) {
         const kindOffset = ({ shrub: 101, stone: 203, pebble: 307, flower: 409, fern: 503 } as const)[kind];
         const seed = i + kindOffset;
-        const side = seed % 4;
-        const along = (random(seed * 19 + 5) * 2 - 1) * (side < 2 ? hz + 30 : hx + 30);
-        const reach = 3.2 + random(seed * 23 + 9) * 28;
-        const x = side < 2 ? (side === 0 ? -1 : 1) * (hx + reach) : along;
-        const z = side < 2 ? along : (side === 2 ? -1 : 1) * (hz + reach);
+        // Place each species around the whole site and out through the visible
+        // landscape. A radial distribution avoids the old square/strip boundary.
+        const angle = random(seed * 19 + 5) * Math.PI * 2;
+        const dx = Math.cos(angle), dz = Math.sin(angle);
+        const edge = Math.max(hx / Math.max(Math.abs(dx), 0.001), hz / Math.max(Math.abs(dz), 0.001));
+        const reach = 3.2 + Math.sqrt(random(seed * 23 + 9)) * 68;
+        const x = dx * (edge + reach);
+        const z = dz * (edge + reach);
         const coastalSea = currentTheme === "coast" && z > shore - 1;
         const flowerGap = kind === "flower" && random(i + 401) > 0.42;
         const hidden = coastalSea || flowerGap || (Math.abs(x) < hx + 2.8 && Math.abs(z) < hz + 2.8);
