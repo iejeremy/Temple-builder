@@ -16,11 +16,11 @@ export function createEnvironmentLandscape(){
   const contactMap=contactShadowTexture();
   const contactMaterial=new THREE.MeshBasicMaterial({color:0x27281d,map:contactMap,transparent:true,opacity:.28,depthWrite:false});
   const contactGeometry=new THREE.PlaneGeometry(1,1);contactGeometry.rotateX(-Math.PI/2);
-  const treeContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,54),rockContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,64);
+  const treeContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,144),rockContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,64);
   treeContacts.name="tree-contact-shadows";rockContacts.name="rock-contact-shadows";root.add(treeContacts,rockContacts);
   const woodland=new THREE.Group();woodland.name="environment-trees";root.add(woodland);
-  for(let i=0;i<54;i++){
-    const tree=addSceneryTree(new THREE.Group(),(["broadleaf","broadleaf","pine","cypress"] as const)[i%4],i*101+1);
+  for(let i=0;i<144;i++){
+    const tree=addSceneryTree(new THREE.Group(),(["broadleaf","broadleaf","pine","cypress","pine","broadleaf"] as const)[i%6],i*101+1);
     tree.rotation.y=random(i+91)*Math.PI*2;tree.scale.setScalar(.74+random(i+51)*.6);woodland.add(tree);
   }
   const stoneMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,vertexColors:true});
@@ -111,13 +111,13 @@ export function createEnvironmentLandscape(){
       }
       return p;
     };
-    const groves=Array.from({length:9},(_,i)=>point(i+400,10,52));
+    const groves=Array.from({length:24},(_,i)=>point(i+400,10,76));
     const occupied:THREE.Vector3[]=[];
     woodland.children.forEach((tree,i)=>{
       // Six differently sized trees per loose grove, with air between crowns.
       const grove=groves[Math.floor(i/6)],scale=.66+random(i+51)*.7;
       let p=grove.clone(),placed=false;
-      for(let attempt=0;attempt<24;attempt++){
+      for(let attempt=0;attempt<36;attempt++){
         const angle=random(i*31+attempt*13+12)*Math.PI*2,r=Math.sqrt(random(i*23+attempt*17+15))*(3.8+attempt*.2);
         p=outsideClearing(new THREE.Vector3(grove.x+Math.cos(angle)*r,0,grove.z+Math.sin(angle)*r),2.5);
         if(bankDistance(p)>2.2&&occupied.every(q=>q.distanceToSquared(p)>4)){placed=true;break;}
