@@ -59,18 +59,18 @@ export function createEnvironmentDetails() {
   fernGeometry.computeVertexNormals();
 
   const specs: Array<[DetailKind, THREE.BufferGeometry, number]> = [
-    ["shrub", shrubGeometry, 400],
-    ["shrub", shrubRoundGeometry, 400],
-    ["shrub", shrubLowGeometry, 400],
-    ["shrub", shrubTallGeometry, 400],
+    ["shrub", shrubGeometry, 300],
+    ["shrub", shrubRoundGeometry, 300],
+    ["shrub", shrubLowGeometry, 300],
+    ["shrub", shrubTallGeometry, 300],
     ["stone", stoneGeometry, 260],
     ["pebble", pebbleGeometry, 1500],
     ["flower", flowerGeometry, 1800],
     ["fern", fernGeometry, 900],
   ];
-  const details: DetailMesh[] = specs.map(([kind, geometry, count]) => {
+  const details: DetailMesh[] = specs.map(([kind, geometry, count], index) => {
     const mesh = new THREE.InstancedMesh(geometry, makeMaterial(), count);
-    mesh.name = `environment-${kind}s`;
+    mesh.name = kind === "shrub" ? `environment-shrubs-${index + 1}` : `environment-${kind}s`;
     mesh.castShadow = kind === "shrub" || kind === "stone";
     mesh.receiveShadow = true;
     root.add(mesh);
