@@ -19,7 +19,7 @@ test('scenery cycles restore the exact garden layout and fine-leaf colors withou
  const originalColors=trees.children.map(t=>Array.from(t.children[1].instanceColor.array));
  const originalBuffers=['environment-grass','environment-boulders','environment-near-hills'].map(name=>Array.from(env.root.getObjectByName(name).instanceMatrix.array));
  for(let cycle=0;cycle<2;cycle++)for(const id of sceneryThemes){
-  env.setTheme(id);assert.equal(trees.children.length,54);
+  env.setTheme(id);assert.equal(trees.children.length,90);
   trees.children.forEach((tree,i)=>{assert.deepEqual({p:tree.position.toArray(),s:tree.scale.toArray(),r:tree.rotation.toArray()},transforms[i]);assert.ok(tree.children[1].count>=300);});
  }
  env.setTheme('garden');
@@ -31,7 +31,7 @@ test('new sceneries change habitats: autumn foliage, alpine pines and a coastal 
  const env=createEnvironmentLandscape(),trees=env.root.getObjectByName('environment-trees');
  const original=Array.from(trees.children[0].children[1].instanceColor.array);
  env.setTheme('autumn');assert.notDeepEqual(Array.from(trees.children[0].children[1].instanceColor.array),original);
- env.setTheme('alpine');assert.ok(trees.children.filter(t=>t.userData.treeStyle==='pine').length>40);assert.ok(sceneryPresets.alpine.hills>2);
+ env.setTheme('alpine');assert.ok(trees.children.filter(t=>t.userData.treeStyle==='pine').length>70);assert.ok(sceneryPresets.alpine.hills>2);
  env.setTheme('coast');assert.ok(trees.children.every(t=>t.userData.treeStyle==='cypress'));assert.equal(env.root.getObjectByName('environment-coast-water').visible,true);assert.equal(env.root.getObjectByName('environment-river').visible,false);
  env.setTheme('desert');assert.equal(trees.visible,false);assert.equal(env.root.getObjectByName('environment-coast-water').visible,false);
  env.setTheme('twilight');assert.equal(trees.visible,true);assert.equal(env.root.getObjectByName('environment-river').visible,true);env.dispose();
