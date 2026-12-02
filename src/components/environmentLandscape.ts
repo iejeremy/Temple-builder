@@ -16,10 +16,10 @@ export function createEnvironmentLandscape(){
   const contactMap=contactShadowTexture();
   const contactMaterial=new THREE.MeshBasicMaterial({color:0x27281d,map:contactMap,transparent:true,opacity:.28,depthWrite:false});
   const contactGeometry=new THREE.PlaneGeometry(1,1);contactGeometry.rotateX(-Math.PI/2);
-  const treeContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,90),rockContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,64);
+  const treeContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,126),rockContacts=new THREE.InstancedMesh(contactGeometry,contactMaterial,64);
   treeContacts.name="tree-contact-shadows";rockContacts.name="rock-contact-shadows";root.add(treeContacts,rockContacts);
   const woodland=new THREE.Group();woodland.name="environment-trees";root.add(woodland);
-  for(let i=0;i<90;i++){
+  for(let i=0;i<126;i++){
     const tree=addSceneryTree(new THREE.Group(),(["broadleaf","broadleaf","pine","cypress"] as const)[i%4],i*101+1);
     tree.rotation.y=random(i+91)*Math.PI*2;tree.scale.setScalar(.74+random(i+51)*.6);woodland.add(tree);
   }
@@ -36,7 +36,7 @@ export function createEnvironmentLandscape(){
   }
   blade.setAttribute("position",new THREE.Float32BufferAttribute(bladeVertices,3));blade.computeVertexNormals();
   shadeGrassSurface(blade);
-  const grass=new THREE.InstancedMesh(blade,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide,vertexColors:true}),24000);grass.name="environment-grass";grass.receiveShadow=true;root.add(grass);
+  const grass=new THREE.InstancedMesh(blade,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide,vertexColors:true}),42000);grass.name="environment-grass";grass.receiveShadow=true;root.add(grass);
   const hillSource=new THREE.Group();addNaturalScenery(hillSource,{id:"environment-hill",kind:"hill",x:0,z:0,scale:1,rotation:0});
   const hillMesh=hillSource.children[0] as THREE.Mesh;
   const hills=new THREE.InstancedMesh(hillMesh.geometry,hillMesh.material,8);hills.name="environment-near-hills";hills.receiveShadow=true;root.add(hills);
@@ -120,7 +120,7 @@ export function createEnvironmentLandscape(){
       }
       return p;
     };
-    const groves=Array.from({length:15},(_,i)=>point(i+400,12,76));
+    const groves=Array.from({length:21},(_,i)=>point(i+400,18,132));
     const occupied:THREE.Vector3[]=[];
     woodland.children.forEach((tree,i)=>{
       // Six differently sized trees per loose grove, with air between crowns.
@@ -156,7 +156,7 @@ export function createEnvironmentLandscape(){
     const goldenAngle=Math.PI*(3-Math.sqrt(5));
     for(let i=0;i<grass.count;i++){
       const angle=i*goldenAngle+(random(i+1201)-.5)*.2;
-      const radius=Math.sqrt((i+.5)/grass.count)*92+(random(i+1203)-.5)*.3;
+      const radius=Math.sqrt((i+.5)/grass.count)*150+(random(i+1203)-.5)*.3;
       const p=new THREE.Vector3(Math.cos(angle)*radius,0,Math.sin(angle)*radius);
       const distance=bankDistance(p),moisture=THREE.MathUtils.clamp(1-distance/5,0,1);
       const inClearing=Math.abs(p.x)<hx+.45&&Math.abs(p.z)<hz+.45;
