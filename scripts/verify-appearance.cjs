@@ -47,6 +47,8 @@ const inspect=()=>{
    page=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1,hasTouch:true,reducedMotion:'reduce'});
    page.setDefaultTimeout(60000);page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
    await page.goto('http://127.0.0.1:3009');await page.locator('canvas').waitFor();
+   await page.getByRole('heading',{name:'Choose your terrain'}).waitFor();
+   await page.getByRole('button',{name:/Continue to your building site/}).click();
    await page.getByRole('button',{name:/Explore six designs/}).click();await page.getByRole('button',{name:new RegExp(names[i])}).click();await page.getByRole('button',{name:'Done',exact:true}).first().click();
    await page.getByRole('button',{name:'Center Temple',exact:true}).click();await page.waitForTimeout(900);
    const state=await page.evaluate(inspect);assert.equal(state.invalidUVs,0);results.templates.push({name:names[i],...state});
