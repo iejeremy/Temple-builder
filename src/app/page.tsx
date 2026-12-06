@@ -106,6 +106,7 @@ export default function TempleBuilderPage() {
   const [detailCategory, setDetailCategory] = useState<"levels"|"windows"|"doors"|"trim"|"columns"|"arches"|"stairs"|"pediments"|"roof"|"material"|null>(null);
   const [landscapeItems,setLandscapeItems] = useState<LandscapeItem[]>([]);
   const [scenery,setScenery] = useState<LandscapeTheme>("garden");
+  const [terrainChosen,setTerrainChosen] = useState(false);
   const [moveMode,setMoveMode] = useState(false);
   const [panel, setPanel] = useState<"add" | "floors" | "walls" | "buildings" | "templates" | "fountains" | "statues" | "site-columns" | "stairs" | "scenery" | "more" | "edit" | null>(null);
   const dockRef=useRef<HTMLDivElement>(null);
@@ -698,6 +699,34 @@ export default function TempleBuilderPage() {
           </div>
         )}
       </div>
+      {!terrainChosen&&<section aria-label="Choose your terrain" className="absolute inset-0 z-50 flex flex-col justify-between bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/45 px-4 pb-[max(18px,env(safe-area-inset-bottom))] pt-[max(28px,env(safe-area-inset-top))] sm:px-8">
+        <div className="mx-auto mt-5 w-full max-w-3xl text-center">
+          <p className="text-[10px] font-semibold tracking-[.28em] text-amber-100/90">ECHOES · YOUR WORLD BEGINS HERE</p>
+          <h1 className="mt-3 font-serif text-4xl leading-tight text-white drop-shadow-lg sm:text-6xl">Choose your terrain</h1>
+          <p className="mx-auto mt-2 max-w-md text-sm text-white/85 drop-shadow">Choose the landscape where your sanctuary will belong.</p>
+        </div>
+        <div className="mx-auto w-full max-w-4xl">
+          <div className="mb-3 flex items-center justify-between px-1">
+            <p className="text-[10px] font-semibold tracking-[.2em] text-amber-100">EXPLORE THE LANDSCAPES</p>
+            <p className="text-[10px] text-white/75">Swipe to explore</p>
+          </div>
+          <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3">
+            {sceneryThemes.map((id)=>{const preset=sceneryPresets[id];const selected=scenery===id;return <button key={id} type="button" aria-pressed={selected} onClick={()=>setScenery(id)} className={"group relative h-36 w-[min(42vw,190px)] shrink-0 snap-center overflow-hidden rounded-2xl border-2 text-left shadow-xl transition-all sm:h-44 sm:w-52 "+(selected?"border-amber-200 ring-2 ring-amber-200/35":"border-white/35 opacity-85")}>
+              <span className="absolute inset-0" style={{background:"linear-gradient(180deg,"+preset.skyTop+" 0%,"+preset.skyBottom+" 58%,"+preset.swatch+" 59%,"+preset.swatch+" 100%)"}}/>
+              <span className="absolute inset-x-0 bottom-7 h-16 opacity-80" style={{background:preset.swatch,clipPath:id==="alpine"?"polygon(0 100%,0 55%,25% 8%,43% 62%,67% 0,100% 66%,100% 100%)":id==="desert"?"polygon(0 100%,0 65%,30% 35%,55% 55%,78% 28%,100% 55%,100% 100%)":"polygon(0 100%,0 72%,22% 40%,42% 58%,67% 25%,100% 65%,100% 100%)"}}/>
+              {id==="coast"&&<span className="absolute inset-x-0 bottom-0 h-9" style={{background:preset.water}}/>}
+              {id==="alpine"&&<span className="absolute right-7 top-8 h-8 w-14 bg-white/80" style={{clipPath:"polygon(0 100%,50% 0,100% 100%,70% 72%,50% 88%,30% 68%)"}}/>}
+              {id==="autumn"&&<span className="absolute bottom-8 left-7 h-10 w-3 rounded-full bg-[#65472f] shadow-[3px_-7px_0_7px_#c17b37,42px_0_0_0_#65472f,45px_-8px_0_7px_#a95c32]"/>}
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/95 to-slate-950/0 px-3 pb-3 pt-8">
+                <span className="block text-sm font-semibold text-white">{preset.name}</span>
+                <span className="mt-0.5 block text-[10px] text-white/75">{preset.description}</span>
+              </span>
+              {selected&&<span className="absolute right-2 top-2 rounded-full bg-amber-200 px-2 py-1 text-[9px] font-bold tracking-wide text-slate-950">SELECTED</span>}
+            </button>;})}
+          </div>
+          <button type="button" onClick={()=>setTerrainChosen(true)} className="mt-3 w-full rounded-full bg-amber-200 px-6 py-4 text-sm font-bold text-slate-950 shadow-lg shadow-black/20 transition active:scale-[.99] sm:mx-auto sm:block sm:max-w-xs">Continue to your building site <span aria-hidden="true">→</span></button>
+        </div>
+      </section>}
       </>}
     </main>
   );
