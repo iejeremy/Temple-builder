@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+// Guards the initial visitor flow separately from the full editing workspace.
 const page=readFileSync('src/app/page.tsx','utf8');
 
 test('new visitors see a dedicated terrain chooser before any builder chrome',()=>{
