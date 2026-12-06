@@ -32,6 +32,9 @@ const inspect=()=>{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true});const errors=[];page.setDefaultTimeout(90000);
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  await page.goto('http://127.0.0.1:3002');await page.locator('canvas').waitFor();await page.waitForTimeout(600);
+ await page.getByRole('heading',{name:'Choose your terrain'}).waitFor();
+ await page.getByRole('button',{name:/Desert/}).click();
+ await page.getByRole('button',{name:/Continue to your building site/}).click();
  await page.getByRole('button',{name:'Start from a foundation'}).click();
  await page.getByRole('button',{name:'5-Point Star',exact:true}).click();
  await page.getByRole('button',{name:'Confirm placement',exact:true}).click();await page.waitForTimeout(300);
