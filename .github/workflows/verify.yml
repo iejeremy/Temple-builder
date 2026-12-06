@@ -1,4 +1,5 @@
 name: Verify Temple Builder
+# Run the complete test, typecheck, and production build suite on every merge.
 on:
   pull_request:
     branches: [main]
