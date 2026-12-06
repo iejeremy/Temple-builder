@@ -106,6 +106,7 @@ export default function TempleBuilderPage() {
   const [detailCategory, setDetailCategory] = useState<"levels"|"windows"|"doors"|"trim"|"columns"|"arches"|"stairs"|"pediments"|"roof"|"material"|null>(null);
   const [landscapeItems,setLandscapeItems] = useState<LandscapeItem[]>([]);
   const [scenery,setScenery] = useState<LandscapeTheme>("garden");
+  const [terrainChosen,setTerrainChosen] = useState(false);
   const [moveMode,setMoveMode] = useState(false);
   const [panel, setPanel] = useState<"add" | "floors" | "walls" | "buildings" | "templates" | "fountains" | "statues" | "site-columns" | "stairs" | "scenery" | "more" | "edit" | null>(null);
   const dockRef=useRef<HTMLDivElement>(null);
@@ -316,6 +317,7 @@ export default function TempleBuilderPage() {
   };
 
   const hasSiteContent=levels.length>0||!!pendingBuilding||!!perimeter||statues.length>0||siteColumns.length>0||landscapeItems.length>0;
+  const showTerrainChooser=!hostedView&&!hasSiteContent&&!terrainChosen;
   const clearSite=()=>{
     if(!hasSiteContent)return;
     if(!window.confirm("Clear the entire site? This removes all temples, levels, walls, columns, statues and placed scenery. You can Undo until you leave or reload this page."))return;
@@ -472,7 +474,29 @@ export default function TempleBuilderPage() {
         onSelectStatue={(id)=>{if(hostedView){hosted.select("music",id);return;}setSelectedStatueId(id);setActiveObject("statue");setPanel("statues");}}
         onMoveStatue={(id,x,z)=>setStatues(v=>v.map(s=>s.id===id?{...s,x,z}:s))} />
 
-      {!hostedView&&<>
+      {showTerrainChooser&&<section aria-label="Choose your terrain" className="absolute inset-0 z-40 flex flex-col justify-between bg-gradient-to-b from-slate-950/35 via-transparent to-slate-950/75 px-4 pb-[max(22px,env(safe-area-inset-bottom))] pt-[max(34px,env(safe-area-inset-top))] sm:px-10 sm:pb-10">
+        <div className="mx-auto mt-5 w-full max-w-3xl text-center sm:mt-8">
+          <p className="studio-eyebrow mb-3">ECHOES · YOUR WORLD</p>
+          <h1 className="font-serif text-4xl leading-tight text-white drop-shadow-lg sm:text-6xl">Choose your terrain</h1>
+        </div>
+        <div className="mx-auto w-full max-w-5xl">
+          <div role="group" aria-label="Terrain carousel" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-4">
+            {sceneryThemes.map(id=>{const preset=sceneryPresets[id];return <button key={id} type="button" aria-pressed={scenery===id} onClick={()=>setScenery(id)} className={`w-[min(72vw,230px)] shrink-0 snap-center overflow-hidden rounded-2xl border text-left shadow-xl backdrop-blur-md transition ${scenery===id?"border-amber-200 bg-amber-100/20 ring-2 ring-amber-200/70":"border-white/35 bg-slate-950/45"}`}>
+              <span aria-hidden="true" className="relative block h-24 overflow-hidden sm:h-32" style={{background:`linear-gradient(${preset.skyTop},${preset.skyBottom})`}}>
+                <span className="absolute inset-x-0 bottom-0 h-16 sm:h-20" style={{background:preset.swatch,clipPath:id==="alpine"?"polygon(0 100%,0 78%,25% 10%,40% 65%,65% 0,100% 78%,100% 100%)":"polygon(0 100%,0 70%,25% 30%,55% 60%,80% 40%,100% 70%,100% 100%)"}}/>
+                {id==="coast"&&<span className="absolute inset-x-0 bottom-0 h-7" style={{background:preset.water}}/>}
+                {id==="autumn"&&<span className="absolute bottom-2 left-8 h-10 w-10 rounded-full bg-orange-500/85 shadow-[42px_7px_0_#b48e35]"/>}
+                {id==="alpine"&&<span className="absolute left-[57%] top-5 h-5 w-10 bg-slate-100" style={{clipPath:"polygon(0 100%,50% 0,100% 100%,65% 70%,45% 95%,30% 65%)"}}/>}
+              </span>
+              <span className="block px-4 py-3"><span className="block text-base font-semibold text-white">{preset.name}</span><span className="mt-1 block text-xs text-white/75">{preset.description}</span></span>
+            </button>;})}
+          </div>
+          <div className="flex justify-center pt-1">
+            <button type="button" onClick={()=>{try{localStorage.setItem("echoes-terrain-chosen-v1","true");}catch{}setTerrainChosen(true);}} className="min-w-52 rounded-full bg-amber-200 px-8 py-4 text-sm font-bold text-slate-950 shadow-lg transition hover:bg-amber-100">Continue</button>
+          </div>
+        </div>
+      </section>}
+      {!hostedView&&!showTerrainChooser&&<>
       <header data-builder-top-toolbar className="studio-header pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 p-4 sm:p-6">
         <div>
           <p className="studio-eyebrow">ECHOES <span> / </span> CREATION STUDIO</p>
