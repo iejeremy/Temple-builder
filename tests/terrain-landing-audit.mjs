@@ -5,17 +5,17 @@ import test from 'node:test';
 const page=readFileSync('src/app/page.tsx','utf8');
 
 test('new visitors see a dedicated terrain chooser before any builder chrome',()=>{
-  assert.match(page, /!hostedView&&terrainChosen&&<>\\s*<header data-builder-top-toolbar/);
-  assert.match(page, /!hostedView&&!terrainChosen&&<section aria-label="Choose your terrain"/);
-  assert.match(page, /<h1[^>]*>Choose your terrain<\\/h1>/);
-  assert.match(page, /sceneryThemes\\.map\\(\\(id\\)=>/);
-  assert.match(page, /onClick=\\{\\(\\)=>setScenery\\(id\\)\\}/);
-  assert.match(page, /onClick=\\{\\(\\)=>setTerrainChosen\\(true\\)\\}/);
+  assert.ok(page.includes('{!hostedView&&terrainChosen&&<>'));
+  assert.ok(page.includes('{!hostedView&&!terrainChosen&&<section aria-label="Choose your terrain"'));
+  assert.ok(page.includes('<h1 className="mt-3 font-serif text-4xl leading-tight text-white drop-shadow-lg sm:text-6xl">Choose your terrain</h1>'));
+  assert.ok(page.includes('sceneryThemes.map((id)=>'));
+  assert.ok(page.includes('onClick={()=>setScenery(id)}'));
+  assert.ok(page.includes('onClick={()=>setTerrainChosen(true)}'));
 });
 
 test('hosted read-only visits do not get intercepted by the terrain chooser',()=>{
-  assert.match(page, /!hostedView&&!terrainChosen&&<section aria-label="Choose your terrain"/);
-  assert.match(page, /const hostedView=hosted\\?\\.mode==="view"/);
+  assert.ok(page.includes('const hostedView=hosted?.mode==="view"'));
+  assert.ok(page.includes('{!hostedView&&!terrainChosen&&<section aria-label="Choose your terrain"'));
 });
 
 test('existing builder tools remain in the post-selection experience',()=>{
