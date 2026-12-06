@@ -473,7 +473,7 @@ export default function TempleBuilderPage() {
         onSelectStatue={(id)=>{if(hostedView){hosted.select("music",id);return;}setSelectedStatueId(id);setActiveObject("statue");setPanel("statues");}}
         onMoveStatue={(id,x,z)=>setStatues(v=>v.map(s=>s.id===id?{...s,x,z}:s))} />
 
-      {!hostedView&&<>
+      {!hostedView&&terrainChosen&&<>
       <header data-builder-top-toolbar className="studio-header pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 p-4 sm:p-6">
         <div>
           <p className="studio-eyebrow">ECHOES <span> / </span> CREATION STUDIO</p>
@@ -699,7 +699,7 @@ export default function TempleBuilderPage() {
           </div>
         )}
       </div>
-      {!terrainChosen&&<section aria-label="Choose your terrain" className="absolute inset-0 z-50 flex flex-col justify-between bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/45 px-4 pb-[max(18px,env(safe-area-inset-bottom))] pt-[max(28px,env(safe-area-inset-top))] sm:px-8">
+      {!hostedView&&!terrainChosen&&<section aria-label="Choose your terrain" className="absolute inset-0 z-50 flex flex-col justify-between bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/45 px-4 pb-[max(18px,env(safe-area-inset-bottom))] pt-[max(28px,env(safe-area-inset-top))] sm:px-8">
         <div className="mx-auto mt-5 w-full max-w-3xl text-center">
           <p className="text-[10px] font-semibold tracking-[.28em] text-amber-100/90">ECHOES · YOUR WORLD BEGINS HERE</p>
           <h1 className="mt-3 font-serif text-4xl leading-tight text-white drop-shadow-lg sm:text-6xl">Choose your terrain</h1>
